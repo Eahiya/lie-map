@@ -13,4 +13,6 @@ Weak points:
 - Frame rate has not been measured on real graphics hardware.
 - Fact-checks have day precision only, so they are listed below the map and not placed on the timeline.
 
-Open: laptop details, GitHub repository, source terms (must be checked before publishing), Google API key, Case Files.
+Repository: https://github.com/Eahiya/lie-map (public).
+
+Open: laptop details, source terms (must be checked before publishing), Google API key, Case Files.

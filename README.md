@@ -2,12 +2,19 @@
 
 See when a debunked claim appeared in public news sources around the world. Early development.
 
+The included case is a **demo and has not been reviewed**. Its articles are keyword matches and are not yet classified as
+repeating, reporting or debunking the claim. Headlines belong to their publishers.
+
 ## See the demo
 
-Needs Node.js 22+. From this folder:
+Needs Git and Node.js 22+.
 
 ```bash
-cd apps/web
+git clone https://github.com/Eahiya/lie-map.git
+```
+
+```bash
+cd lie-map/apps/web
 ```
 
 ```bash
