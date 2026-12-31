@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label headlines | The Lie Map</title>
+<style>
+  :root { --ink:#0b1a2b; --ink2:#10243a; --line:#35536f; --paper:#f3eee3; --muted:#b3c0cc; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100dvh; background:var(--ink); color:var(--paper); font:16px/1.5 system-ui,sans-serif; display:flex; flex-direction:column; }
+  header,footer { padding:14px 20px; color:var(--muted); display:flex; gap:8px 20px; flex-wrap:wrap; align-items:center; justify-content:space-between; font-size:14px; }
+  progress { width:min(320px,100%); height:6px; accent-color:var(--paper); }
+  main { flex:1; width:100%; max-width:820px; margin:0 auto; padding:12px 20px 20px; display:flex; flex-direction:column; justify-content:center; }
+  .claim { color:var(--muted); margin:0 0 20px; } .claim b { color:var(--paper); font-weight:500; }
+  h1 { font:400 clamp(26px,4.4vw,40px)/1.2 Newsreader,Georgia,serif; margin:0; overflow-wrap:anywhere; min-height:2.4em; }
+  .tr { margin:14px 0 0; font-size:18px; } .tr span { color:var(--muted); font-size:14px; }
+  .meta { color:var(--muted); font-size:14px; margin:14px 0 24px; } a { color:var(--paper); }
+  .choices { display:grid; gap:8px; }
+  button { font:inherit; color:inherit; text-align:left; background:var(--ink2); border:1px solid var(--line); border-radius:4px; padding:10px 14px; cursor:pointer; display:grid; grid-template-columns:2ch 1fr; gap:0 12px; transition:border-color 160ms; }
+  button:hover,button[aria-pressed=true] { border-color:var(--paper); } button[aria-pressed=true] { background:#1d3a56; }
+  :focus-visible { outline:2px solid var(--paper); outline-offset:2px; }
+  button kbd { font:14px/1.7 ui-monospace,monospace; color:var(--muted); } button small { grid-column:2; color:var(--muted); font-size:14px; }
+  .nav { display:flex; gap:8px; } .nav button { display:block; padding:6px 12px; }
+  #error { background:#5b2320; padding:12px 20px; margin:0; } [hidden] { display:none!important; }
+</style>
+<p id="error" role="alert" hidden></p>
+<header><span id="count" role="status"></span><progress id="bar" max="1" value="0" aria-label="Labelled"></progress></header>
+<main>
+  <p class="claim">The claim: <b id="claim"></b></p>
+  <h1 id="title" dir="auto"></h1>
+  <p class="tr" id="tr" hidden></p>
+  <p class="meta" id="meta"></p>
+  <div class="choices" id="choices" role="group" aria-label="What does this headline do with the claim?"></div>
+</main>
+<footer>
+  <div class="nav"><button id="back">Back</button><button id="next">Skip</button><button id="todo">Next unlabelled (N)</button></div>
+  <span>Judge the headline alone, not what you know. Press 1 to 5, or ← and → to move. O opens the article.</span>
+</footer>
+<script>
+const OPTIONS = [
+  ["repeats", "Repeats", "Presents the claim as true, with no doubt, and without saying “X claims”."],
+  ["reports-neutrally", "Reports neutrally", "Is about the claim, but says who claims it or asks an open question. No verdict."],
+  ["questions-or-debunks", "Questions or debunks", "Says or implies the claim is false, unproven, a hoax or a conspiracy theory."],
+  ["unrelated", "Unrelated", "Is about something else, even if it shares some words."],
+  ["unclear", "Can’t tell", "The headline alone does not let you decide."],
+];
+const $ = (id) => document.getElementById(id);
+let pairs = [], labels = {}, at = 0, busy = false;
+
+function fail(message) { $("error").textContent = message; $("error").hidden = !message; }
+
+function show() {
+  const p = pairs[at], done = Object.keys(labels).length;
+  $("claim").textContent = p.claim;
+  $("title").textContent = p.title;
+  $("title").lang = p.lang || "";
+  $("tr").hidden = !p.translation;
+  $("tr").replaceChildren(p.translation, Object.assign(document.createElement("span"), { textContent: " (translated by Claude)" }));
+  const link = Object.assign(document.createElement("a"), { href: p.url, target: "_blank", rel: "noopener noreferrer", textContent: p.publisher, id: "open" });
+  $("meta").replaceChildren(link, `, ${p.seen.slice(0, 10)}. Headline ${at + 1} of ${pairs.length}.`);
+  $("count").textContent = done === pairs.length ? `All ${done} labelled. You can close this page.` : `${done} of ${pairs.length} labelled${done >= 200 ? ". Enough to score, more is better" : ""}`;
+  $("bar").value = done / pairs.length;
+  [...$("choices").children].forEach((b, i) => b.setAttribute("aria-pressed", labels[p.id] === OPTIONS[i][0]));
+}
+function go(to) { at = Math.min(pairs.length - 1, Math.max(0, to)); show(); }
+function nextUnlabelled() {
+  for (let k = 1; k <= pairs.length; k++) { const i = (at + k) % pairs.length; if (!labels[pairs[i].id]) return go(i); }
+}
+async function choose(i) {
+  if (busy) return;
+  busy = true;
+  const p = pairs[at], label = labels[p.id] === OPTIONS[i][0] ? null : OPTIONS[i][0];
+  try {
+    const r = await fetch("/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, label }) });
+    if (!r.ok) throw new Error();
+    fail("");
+    if (label) labels[p.id] = label; else delete labels[p.id];
+    show();
+    if (label) setTimeout(() => { busy = false; go(at + 1); }, 140); else busy = false;
+  } catch { busy = false; fail("That label was not saved. Check that the labelling program is still running, then try again."); }
+}
+OPTIONS.forEach(([, name, help], i) => {
+  const b = document.createElement("button");
+  b.append(Object.assign(document.createElement("kbd"), { textContent: i + 1 }), name, Object.assign(document.createElement("small"), { textContent: help }));
+  b.onclick = () => { b.blur(); choose(i); };
+  $("choices").append(b);
+});
+$("back").onclick = () => go(at - 1); $("next").onclick = () => go(at + 1); $("todo").onclick = nextUnlabelled;
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !pairs.length) return;
+  if (e.key >= "1" && e.key <= "5") choose(Number(e.key) - 1);
+  else if (e.key === "ArrowLeft" || e.key === "Backspace") go(at - 1);
+  else if (e.key === "ArrowRight") go(at + 1);
+  else if (e.key.toLowerCase() === "n") nextUnlabelled();
+  else if (e.key.toLowerCase() === "o") $("open").click();
+  else return;
+  e.preventDefault();
+});
+fetch("/data").then((r) => r.json()).then((d) => {
+  ({ pairs, labels } = d);
+  const i = pairs.findIndex((p) => !labels[p.id]);
+  go(i < 0 ? pairs.length - 1 : i);
+}).catch(() => fail("The headlines could not be loaded. Restart the labelling program and reload this page."));
+</script>
+</html>

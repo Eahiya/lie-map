@@ -44,6 +44,11 @@ def gal_row(a, title, stamp):
             "seen": seen, "seen_precision": "minute", "publisher_date": a.get("date"), "via": "gdelt-gal"}
 
 
+def _any(tokens: list[bytes], line: bytes) -> bool:
+    low = line.decode("utf8", "replace").lower().encode()
+    return any(t in low for t in tokens)
+
+
 def gal_file(args):
     hoax, stamp = args
     body = fetch(f"gdeltv3/gal/{stamp}00.gal.json.gz")
@@ -51,12 +56,12 @@ def gal_file(args):
         return 0, 0, 0, []
     rows, n = [], 0
     raw = gzip.decompress(body)
-    token = HOAXES[hoax].get("ascii_token")  # skip JSON parsing for rows that cannot match
+    tokens = [x.encode() for x in HOAXES[hoax].get("tokens", ())]  # skip JSON parsing for rows that cannot match
     for bline in raw.split(b"\n"):
         if not bline.strip():
             continue
         n += 1
-        if token and token not in bline.lower():
+        if tokens and not _any(tokens, bline):
             continue
         line = bline.decode("utf8", "replace")
         try:

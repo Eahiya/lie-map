@@ -24,3 +24,8 @@
 | 3 | Confidence is shown as strong, medium or weak | The rule scores are not measured accuracy, so a percentage would mislead |
 | 3 | Antarctica removed from the land file | No publishers there, and it wasted space on phones |
 | 3 | Schema 1.2 adds the claim's language and each fact-checker's country | Needed for the wording track and the ring |
+| 4 | The test uses four new claims, not the Case Files | The rules were written after reading headlines from the first three, so scoring on those would flatter them |
+| 4 | Plain random sample, 60 distinct headlines per claim | Easy to explain, and no claim outweighs another |
+| 4 | The labelling page never shows what the rules said | Seeing it would pull the labels towards it |
+| 4 | "Can't tell" is allowed and left out of the scores, with its count shown | Forcing a guess would add noise |
+| 4 | An `unclear` from the rules counts as a miss | Otherwise saying `unclear` more often would raise the score |

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Investigation } from "@/lib/investigation";
 import { SHOWN, type Stance, STANCES } from "@/lib/stance";
@@ -254,7 +255,7 @@ export function CasePlayer({ data }: { data: Investigation }) {
             <span className="hidden md:inline">
               Marks fill outward in the order seen. {unlocated > 0 && `${unlocated} with an unknown country are not on the map. `}
             </span>
-            Social media and private messages are not included.
+            Social media and private messages are not included. <Link className="text-paper underline underline-offset-2" href="/methods">How this works</Link>
           </p>
         </div>
 

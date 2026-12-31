@@ -1,0 +1,43 @@
+{
+ "case": "pentagon",
+ "compared_on": "2026-12-31",
+ "how": "Claude compared the case file with published reports, reading them through web search summaries because the sites cannot be opened from the build machine. A person should open each link before this case is published.",
+ "rows": [
+  {
+   "topic": "First appearance",
+   "ours": "First seen in our sources at 14:31 UTC on 22 May 2023.",
+   "theirs": "NBC News reports that the broadcaster RT tweeted about it at 10:03 a.m. Eastern, which is 14:03 UTC.",
+   "verdict": "differs",
+   "why": "We are at least 28 minutes late, because social media is not in our sources.",
+   "source": "NBC News",
+   "url": "https://www.nbcnews.com/tech/misinformation/fake-picture-explosion-pentagon-spooks-twitter-rcna85659"
+  },
+  {
+   "topic": "Where the image came from",
+   "ours": "Not shown. We never claim to know an origin.",
+   "theirs": "AFP traced the earliest tweet it could find to an account that had shared other disinformation, and could not confirm the image’s original source.",
+   "verdict": "missing",
+   "why": "Social media is not in our sources, and we do not name individual accounts.",
+   "source": "AFP, published by Dawn",
+   "url": "https://www.dawn.com/news/1755234"
+  },
+  {
+   "topic": "First denial",
+   "ours": "The first headline our rules label as questioning or debunking was seen at 14:32 UTC.",
+   "theirs": "PolitiFact says the Arlington County Fire Department denied it just before 10:30 a.m. Eastern, which is 14:30 UTC.",
+   "verdict": "agrees",
+   "why": "Our record starts at about the moment the claim was already being denied. The minutes when it spread unchallenged are missing.",
+   "source": "PolitiFact",
+   "url": "https://www.politifact.com/factchecks/2023/may/25/facebook-posts/fake-photo-used-in-claim-that-the-pentagon-was-att/"
+  },
+  {
+   "topic": "First fact-check",
+   "ours": "Lupa, 22 May 2023. Only the day is known, so the truth lag is given as under 9.5 hours.",
+   "theirs": "Lead Stories also checked the image, using a screenshot taken at 15:44 UTC on 22 May. Its publication time is not known to us.",
+   "verdict": "missing",
+   "why": "Lead Stories, Snopes and AFP checks of this image are not in the open feed we use, so the true delay may be shorter.",
+   "source": "Lead Stories",
+   "url": "https://leadstories.com/hoax-alert/2023/05/fact-check-image-of-smoke-near-pentagon-is-not-real-photo.html"
+  }
+ ]
+}

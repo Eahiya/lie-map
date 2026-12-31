@@ -51,6 +51,20 @@ uv run --extra nlp python -m packages.analysis.build_case pentagon
 To decide a flagged headline, fill in `decision` and `reviewer` in `case-files/pentagon/review.csv`, then run the last
 command again. Decisions are `repeats`, `reports-neutrally`, `questions-or-debunks`, `unrelated` or `unclear`.
 
+## Measure accuracy
+
+Label the test headlines in your browser. Each key press is saved:
+
+```bash
+uv run python -m packages.evaluation.label
+```
+
+After at least 200 labels, score the rules. This updates the Methods page and the model card:
+
+```bash
+uv run --extra nlp python -m packages.evaluation.evaluate
+```
+
 ## Test
 
 ```bash
@@ -72,4 +86,4 @@ uv run --extra nlp python -m packages.evaluation.dev_check
 After changing `packages/analysis/schema.py`, run `uv run python -m packages.analysis.schema`, then `npm run types`
 in `apps/web`.
 
-Docs: [source tests](docs/source-tests.md), [decisions](docs/decisions.md), [progress](docs/progress.md).
+Docs: [model card](docs/model-card.md), [public datasets](docs/public-datasets.md), [source tests](docs/source-tests.md), [decisions](docs/decisions.md), [progress](docs/progress.md).

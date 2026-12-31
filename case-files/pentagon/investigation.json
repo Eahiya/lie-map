@@ -19473,6 +19473,15 @@
    "country": null,
    "rating": "Het beeld is niet echt, maar een staaltje kunstmatige intelligentie (AI). Zowel de brandweer van Arlington als het ministerie van Defensie bevestigen dat.",
    "claim": "Dit beeld toont een explosie nabij het Pentagon."
+  },
+  {
+   "id": "f86d2ff4452",
+   "url": "https://www.politifact.com/factchecks/2023/may/25/facebook-posts/fake-photo-used-in-claim-that-the-pentagon-was-att/",
+   "publisher": "PolitiFact",
+   "date": null,
+   "country": "US",
+   "rating": "Pants on Fire",
+   "claim": "Photo shows the U.S. Pentagon “is under attack.”"
   }
  ],
  "links": [

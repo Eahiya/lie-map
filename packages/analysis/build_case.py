@@ -26,7 +26,7 @@ CASES = {
         "claim": "A photo shows a large explosion near the Pentagon",
         "statement": "There was an explosion near the Pentagon.",
         "places": {"the White House": r"white house|белый дом|белого дома|casa blanca|weiße[sn]? haus|白宫|白宮"},
-        "fact_check_pattern": r"pentag.*expl|expl.*pentag",
+        "fact_check_pattern": r"pentag.*expl|expl.*pentag|fake photo used in claim that the pentagon",
     },
 }
 GAPS = [
@@ -84,7 +84,8 @@ def analyse(articles: list[Article], statement: str, models: Models) -> None:
 
 
 def fact_checks(case: str, pattern: str, countries: Countries) -> list[FactCheck]:
-    cache = CACHE / f"{case}-factchecks.json"
+    # The pattern is part of the name, so changing it searches again instead of reusing an old answer.
+    cache = CACHE / f"{case}-factchecks-{hashlib.sha256(pattern.encode()).hexdigest()[:8]}.json"
     if not cache.exists():
         found = search(CACHE / "claimreview-feed.json", pattern)
         cache.write_text(json.dumps(found, ensure_ascii=False))

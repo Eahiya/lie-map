@@ -1,0 +1,22 @@
+{
+  "seed": 20230522,
+  "rules_hash": "60954938347e",
+  "claims": {
+    "dolphins": {
+      "distinct_headlines": 149,
+      "sampled": 60
+    },
+    "lions": {
+      "distinct_headlines": 303,
+      "sampled": 60
+    },
+    "microchip": {
+      "distinct_headlines": 408,
+      "sampled": 60
+    },
+    "haarp": {
+      "distinct_headlines": 148,
+      "sampled": 60
+    }
+  }
+}

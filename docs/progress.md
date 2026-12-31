@@ -20,7 +20,7 @@ Weak points:
 - Links were found for the 873 of 999 articles present in GDELT's detailed files.
 - Only the Pentagon case has been through the full pipeline. 5G and the Rs 2000 note were used to check the rules.
 
-## Phase 3: hero map screen - done, awaiting approval
+## Phase 3: hero map screen - done, approved
 The map fills the screen. Each article is one mark, shaped and coloured by stance, and opens its source, reason, confidence
 and link. The claim's words move and change with the timeline. Arcs appear only with evidence; possible ones are dashed and
 off by default. The first dated fact-check sends one ring. Reduced motion replaces playback with day steps.
@@ -34,6 +34,20 @@ Weak points:
 - On a phone, single marks are too small to tap reliably. The source list covers the same articles.
 - Not yet tested on a real phone or in Safari or Firefox.
 - The landing page, mutation tree, evidence table and gallery come in later phases.
+
+## Phase 4: proof - built, waiting for hand labels
+- A labelling page with keyboard shortcuts, for 240 random headlines about four claims the rules had never seen.
+- A scoring script with precision, recall, macro F1, a confusion matrix, baselines and sample sizes. It refuses to score
+  below 200 labels, and warns if the rules changed after sampling.
+- A Methods page and `model-card.md`. Both say "not measured yet" until the labels exist.
+- The Pentagon timeline compared with published reports, and public datasets checked in `public-datasets.md`.
+- Fixed: the case builder reused old fact-check results after its search pattern changed. PolitiFact is now included.
+
+Weak points:
+- There are no accuracy figures until a person labels the headlines.
+- One labeller, so agreement between people cannot be measured.
+- 213 of the 240 headlines are not in English and come with translations by Claude.
+- Published reports were read through search summaries, not opened. A person should open each link.
 
 Open:
 - 41 headlines in `case-files/pentagon/review.csv` need a decision.

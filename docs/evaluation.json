@@ -1,0 +1,29 @@
+{
+  "status": "waiting-for-labels",
+  "needed": 200,
+  "sampled": 240,
+  "labelled": 0,
+  "claims": {
+    "dolphins": {
+      "claim": "Dolphins returned to the canals of Venice during lockdown",
+      "sampled": 60,
+      "labelled": 0
+    },
+    "lions": {
+      "claim": "Russia released lions onto the streets to keep people indoors",
+      "sampled": 60,
+      "labelled": 0
+    },
+    "microchip": {
+      "claim": "COVID-19 vaccines contain microchips",
+      "sampled": 60,
+      "labelled": 0
+    },
+    "haarp": {
+      "claim": "HAARP caused the 2023 Turkey earthquake",
+      "sampled": 60,
+      "labelled": 0
+    }
+  },
+  "rules_unchanged_since_sampling": true
+}
