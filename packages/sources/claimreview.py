@@ -1,6 +1,6 @@
 """List reviews in the Data Commons ClaimReview feed whose claim matches a pattern.
 
-usage: python -m scripts.phase0.factchecks FEED.json PATTERN
+usage: python -m packages.sources.claimreview FEED.json PATTERN
 Records with no claimReviewed are skipped: most are junk pages submitted by unrelated sites.
 """
 import json
@@ -18,9 +18,14 @@ def reviews(feed):
                        "claim": i["claimReviewed"].strip(), "url": i.get("url")}
 
 
+def search(feed_path, pattern: str) -> list[dict]:
+    pat = re.compile(pattern, re.IGNORECASE | re.DOTALL)
+    with open(feed_path) as f:
+        found = [r for r in reviews(json.load(f))
+                 if pat.search(f"{r['claim']} {re.sub(r'[-_/]', ' ', r['url'] or '')}")]
+    return sorted(found, key=lambda r: r["date"] or "9")
+
+
 if __name__ == "__main__":
-    pat = re.compile(sys.argv[2], re.IGNORECASE | re.DOTALL)
-    with open(sys.argv[1]) as f:
-        for r in sorted(reviews(json.load(f)), key=lambda r: r["date"] or "9"):
-            if pat.search(f"{r['claim']} {re.sub(r'[-_/]', ' ', r['url'] or '')}"):
-                print(json.dumps(r, ensure_ascii=False))
+    for r in search(sys.argv[1], sys.argv[2]):
+        print(json.dumps(r, ensure_ascii=False))

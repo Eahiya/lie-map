@@ -1,6 +1,6 @@
 from datetime import date
 
-from scripts.phase0.common import HOAXES, canonical_url, clean, matches, title_key, url_date
+from packages.analysis.normalise import HOAXES, canonical_url, clean, matches, title_key, url_date
 
 
 def test_url_date_reads_common_layouts():
@@ -53,7 +53,7 @@ def test_matching_note():
 
 
 def test_gal_row_uses_file_time_as_seen_and_keeps_publisher_date():
-    from scripts.phase0.collect import gal_row
+    from packages.sources.gdelt import gal_row
 
     a = {"url": "https://x.lu/a", "title": "T", "domain": "x.lu", "lang": "fr", "date": "2023-01-30T06:06:52.000Z"}
     r = gal_row(a, "T", "202305221601")

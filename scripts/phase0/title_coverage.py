@@ -4,7 +4,7 @@ import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-from scripts.phase0.collect import fetch
+from packages.sources.gdelt import fetch
 
 GKG = [f"{y}{md}" for y in (2017, 2018, 2019) for md in ("0301", "0601", "0901", "1201")]
 GAL = ["20190901", "20191101", "20191201", "20200101", "20210601", "20220601", "20240601", "20251201", "20261220"]

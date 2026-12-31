@@ -1,6 +1,6 @@
 """Stream GDELT archive files, keep only matching rows, cache one JSONL per day. Resumable.
 
-usage: python -m scripts.phase0.collect HOAX [START END]
+usage: python -m packages.sources.gdelt HOAX [START END]
 GAL files appear in short bursts after :00, :15, :30 and :45, so only those minutes are requested.
 """
 import csv
@@ -15,7 +15,7 @@ import zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, timedelta
 
-from scripts.phase0.common import BUCKET, CACHE, HOAXES, clean, matches
+from packages.analysis.normalise import BUCKET, CACHE, HOAXES, clean, matches
 
 MINUTES = [q + m for q in (0, 15, 30, 45) for m in range(8)]
 csv.field_size_limit(10**9)

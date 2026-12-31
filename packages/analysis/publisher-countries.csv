@@ -1,0 +1,32 @@
+domain,country,reason
+barrons.com,US,GDELT table says China; US business magazine
+epochtimes.com,US,GDELT table says China; New York based
+ntdtv.com,US,GDELT table says China; New York based
+singtaousa.com,US,GDELT table says China; US edition
+hket.com,HK,GDELT table says China; Hong Kong newspaper
+wenweipo.com,HK,GDELT table says China; Hong Kong newspaper
+addustour.com,JO,GDELT table says Israel; Jordanian newspaper
+aljazeera.net,QA,GDELT table says Israel; Qatari broadcaster
+almayadeen.net,LB,GDELT table says Syria; Beirut based
+skynewsarabia.com,AE,GDELT table says Syria; Abu Dhabi based
+arabi21.com,GB,GDELT table says Syria; London based
+urduvoa.com,US,GDELT table says Pakistan; Voice of America
+vozdeamerica.com,US,Missing from GDELT table; Voice of America
+ntn24.com,CO,GDELT table says Venezuela; Bogota based
+kerkida.net,GR,GDELT table says Cyprus; Greek site
+tass.com,RU,Missing from GDELT table; Russian state agency
+sputnik.af,RU,Russian state outlet; Afghan edition
+sputnikportal.rs,RU,Russian state outlet; Serbian edition
+exame.com,BR,Missing from GDELT table; Brazilian magazine
+checkyourfact.com,US,Missing from GDELT table
+ctinsider.com,US,Missing from GDELT table; Connecticut
+newsbreak.com,US,Missing from GDELT table
+thenationalnews.com,AE,Missing from GDELT table; Abu Dhabi based
+newarab.com,GB,Missing from GDELT table; London based
+almarkazia.com,LB,Missing from GDELT table; Lebanese agency
+nagalandpost.com,IN,Missing from GDELT table
+aawsat.com,,GDELT table says Syria; Saudi owned with London office so left unknown
+spacewar.com,,GDELT table says Iraq; not confirmed
+ahewar.org,,GDELT table says Iraq; not confirmed
+cyprusnews.eu,,GDELT table says Greece; not confirmed
+news.pn,,GDELT table says Pitcairn Islands because of its .pn address; Russian-language site; not confirmed

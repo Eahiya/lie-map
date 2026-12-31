@@ -1,0 +1,339 @@
+{
+  "$defs": {
+    "Article": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "pattern": "^https?://[^/\\s]",
+          "title": "Url",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "publisher": {
+          "description": "Publisher domain",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "lang": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lang"
+        },
+        "seen": {
+          "description": "When our source archived it, UTC. Not the publication time.",
+          "format": "date-time",
+          "title": "Seen",
+          "type": "string"
+        },
+        "seen_precision": {
+          "enum": [
+            "minute",
+            "day"
+          ],
+          "title": "Seen Precision",
+          "type": "string"
+        },
+        "publisher_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The date the publisher gave, unverified, as received",
+          "title": "Publisher Date"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Publisher's country code, or null when unknown",
+          "title": "Country"
+        },
+        "country_basis": {
+          "enum": [
+            "gdelt-2018",
+            "override",
+            "cctld",
+            "unknown"
+          ],
+          "title": "Country Basis",
+          "type": "string"
+        },
+        "stance": {
+          "enum": [
+            "repeats",
+            "reports-neutrally",
+            "questions-or-debunks",
+            "unrelated",
+            "unclear",
+            "unclassified"
+          ],
+          "title": "Stance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "title",
+        "publisher",
+        "lang",
+        "seen",
+        "seen_precision",
+        "publisher_date",
+        "country",
+        "country_basis",
+        "stance"
+      ],
+      "title": "Article",
+      "type": "object"
+    },
+    "Country": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "ISO 3166-1 alpha-2",
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "lon",
+        "lat"
+      ],
+      "title": "Country",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "window_start": {
+          "format": "date",
+          "title": "Window Start",
+          "type": "string"
+        },
+        "window_end": {
+          "format": "date",
+          "title": "Window End",
+          "type": "string"
+        },
+        "known_gaps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Known Gaps",
+          "type": "array"
+        },
+        "matched_rows": {
+          "title": "Matched Rows",
+          "type": "integer"
+        },
+        "unlocated_articles": {
+          "description": "Articles whose publisher country is unknown. Not on the map.",
+          "title": "Unlocated Articles",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sources",
+        "window_start",
+        "window_end",
+        "known_gaps",
+        "matched_rows",
+        "unlocated_articles"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "FactCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "url": {
+          "pattern": "^https?://[^/\\s]",
+          "title": "Url",
+          "type": "string"
+        },
+        "publisher": {
+          "title": "Publisher",
+          "type": "string"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date"
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The fact-checker's own words",
+          "title": "Rating"
+        },
+        "claim": {
+          "title": "Claim",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "publisher",
+        "date",
+        "rating",
+        "claim"
+      ],
+      "title": "FactCheck",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "pattern": "^https?://[^/\\s]",
+          "title": "Url",
+          "type": "string"
+        },
+        "used_for": {
+          "title": "Used For",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "used_for"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "claim": {
+      "title": "Claim",
+      "type": "string"
+    },
+    "review_status": {
+      "enum": [
+        "unreviewed",
+        "reviewed"
+      ],
+      "title": "Review Status",
+      "type": "string"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "countries": {
+      "items": {
+        "$ref": "#/$defs/Country"
+      },
+      "title": "Countries",
+      "type": "array"
+    },
+    "articles": {
+      "items": {
+        "$ref": "#/$defs/Article"
+      },
+      "title": "Articles",
+      "type": "array"
+    },
+    "fact_checks": {
+      "items": {
+        "$ref": "#/$defs/FactCheck"
+      },
+      "title": "Fact Checks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "claim",
+    "review_status",
+    "coverage",
+    "countries",
+    "articles",
+    "fact_checks"
+  ],
+  "title": "Investigation",
+  "type": "object"
+}

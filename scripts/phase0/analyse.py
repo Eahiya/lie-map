@@ -8,7 +8,7 @@ import random
 import sys
 from datetime import date
 
-from scripts.phase0.common import CACHE, HOAXES, canonical_url, title_key, url_date
+from packages.analysis.normalise import CACHE, HOAXES, canonical_url, title_key, url_date
 
 
 def load(hoax):
