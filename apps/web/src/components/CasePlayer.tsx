@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Investigation } from "@/lib/investigation";
+import { PAPER, SHOWN, type Stance, STANCES } from "@/lib/stance";
 import { buildTimeline, countAt, countriesAt, HOUR, hourlyVolume, nextDayStop } from "@/lib/timeline";
+import { Findings } from "./Findings";
 
 const SpreadMap = dynamic(() => import("./SpreadMap"), {
   ssr: false,
@@ -33,13 +35,14 @@ function useReducedMotion() {
 }
 
 export function CasePlayer({ data }: { data: Investigation }) {
-  const t = useMemo(() => buildTimeline(data.articles), [data]);
+  const t = useMemo(() => buildTimeline(data.articles.filter((a) => a.relevance !== "unrelated")), [data]);
   const volume = useMemo(() => hourlyVolume(t), [t]);
   const reduced = useReducedMotion();
   const [now, setNow] = useState(t.canAnimate ? t.start : t.end);
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
+  const [stance, setStance] = useState<Stance | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const playing = running && !reduced && now < t.end;
 
@@ -57,17 +60,21 @@ export function CasePlayer({ data }: { data: Investigation }) {
     return () => cancelAnimationFrame(frame);
   }, [playing, speed, t.end]);
 
-  const count = countAt(t, now);
-  const states = useMemo(() => countriesAt(t, now), [t, now]);
+  const seen = t.articles.slice(0, countAt(t, now));
+  const inStance = seen.filter((a) => !stance || a.stance === stance);
+  const count = inStance.length;
+  const states = useMemo(() => countriesAt(t, now, (a) => !stance || a.stance === stance), [t, now, stance]);
+  const unrelated = data.articles.length - t.articles.length;
+  const toReview = data.articles.filter((a) => a.needs_review).length;
   const names = useMemo(() => new Map(data.countries.map((c) => [c.code, c.name])), [data]);
   const onSelect = useCallback((code: string | null) => {
     setSelected(code);
     setLimit(PAGE);
   }, []);
 
-  const visible = t.articles.slice(0, count).filter((a) => !selected || a.country === selected).reverse();
+  const visible = inStance.filter((a) => !selected || a.country === selected).reverse();
   const ranked = [...states].sort((a, b) => b[1].count - a[1].count);
-  const unlocated = t.articles.slice(0, count).filter((a) => !a.country).length;
+  const unlocated = inStance.filter((a) => !a.country).length;
   const peak = Math.max(1, ...volume);
 
   const toggle = () => {
@@ -93,12 +100,41 @@ export function CasePlayer({ data }: { data: Investigation }) {
             <SpreadMap
               countries={data.countries} states={states} now={now} selected={selected}
               showPulse={!reduced && t.canAnimate} onSelect={onSelect}
+              color={stance ? STANCES[stance].rgb : PAPER}
             />
           </div>
           <p className="mt-2 text-sm text-muted">
             Each circle is the <strong className="text-paper">publisher’s country</strong>, not where readers were. Larger
-            circles mean more articles. Articles may repeat, report or debunk the claim: they have not been classified yet.
+            circles mean more articles.
           </p>
+          <fieldset className="mt-4">
+            <legend className="text-sm text-muted">Show articles that</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {[null, ...SHOWN].map((s) => {
+                const n = s ? seen.filter((a) => a.stance === s).length : seen.length;
+                return (
+                  <label
+                    key={s ?? "all"}
+                    className="cursor-pointer rounded border border-line px-3 py-2 text-sm transition-colors duration-150 hover:bg-ink-2 has-checked:border-paper has-checked:bg-ink-2 has-focus-visible:outline-2 has-focus-visible:outline-paper"
+                  >
+                    <input
+                      type="radio" name="stance" className="sr-only" checked={stance === s}
+                      onChange={() => {
+                        setStance(s);
+                        setLimit(PAGE);
+                      }}
+                    />
+                    {s && <span aria-hidden="true" className={STANCES[s].text}>{STANCES[s].symbol} </span>}
+                    {s ? STANCES[s].label : "All"} <span className="font-mono tabular-nums">{n}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              Labels come from rules that read only the headline.
+              {toReview > 0 && ` ${toReview} headlines are waiting for a person to decide, because the rules never label an article as repeating the claim.`}
+            </p>
+          </fieldset>
 
           {t.canAnimate ? (
             <section aria-label="Timeline" className="mt-4">
@@ -200,6 +236,11 @@ export function CasePlayer({ data }: { data: Investigation }) {
                   >
                     {a.title ?? a.url}
                   </a>
+                  <p className="mt-1 text-sm">
+                    <span aria-hidden="true" className={STANCES[a.stance].text}>{STANCES[a.stance].symbol} </span>
+                    {STANCES[a.stance].label}
+                    <span className="text-muted"> · {a.decided_by === "person" ? "decided by a person" : a.basis}</span>
+                  </p>
                   <p className="mt-1 text-sm text-muted wrap-anywhere">
                     {a.publisher} · {a.country ? names.get(a.country) : "Country unknown"}
                     <br />
@@ -216,6 +257,8 @@ export function CasePlayer({ data }: { data: Investigation }) {
           </div>
         </aside>
       </div>
+
+      <Findings data={data} />
 
       <div className="mt-10 grid gap-10 border-t border-line pt-6 lg:grid-cols-2">
         <section id="fact-checks">
@@ -237,8 +280,10 @@ export function CasePlayer({ data }: { data: Investigation }) {
         <section>
           <h2 className="font-serif text-2xl">What this covers</h2>
           <p className="mt-2">
-            {data.articles.length} articles seen from {data.coverage.window_start} to {data.coverage.window_end}. First seen in
-            our sources: {t.times[0] ? stamp(t.times[0]) : "nothing found"}. This is not the claim’s origin.
+            {data.articles.length} articles seen from {data.coverage.window_start} to {data.coverage.window_end}.{" "}
+            {unrelated} were judged unrelated and left out. First seen in our sources:{" "}
+            {data.measures.first_seen ? stamp(Date.parse(data.measures.first_seen.at)) : "nothing found"}. This is not the
+            claim’s origin.
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-muted">
             {data.coverage.known_gaps.map((g) => <li key={g}>{g}</li>)}

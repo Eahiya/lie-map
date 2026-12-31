@@ -10,13 +10,24 @@ export type Sources = Source[];
 export type Countries = Country[];
 export type SeenPrecision = "minute" | "day";
 export type CountryBasis = "gdelt-2018" | "override" | "cctld" | "unknown";
-export type Stance =
-  "repeats" | "reports-neutrally" | "questions-or-debunks" | "unrelated" | "unclear" | "unclassified";
+export type Relevance = "relevant" | "unrelated" | "unclear";
+export type Stance = "repeats" | "reports-neutrally" | "questions-or-debunks" | "unrelated" | "unclear";
+export type DecidedBy = "rule" | "person";
 export type Articles = Article[];
 export type FactChecks = FactCheck[];
+export type Evidence = "hyperlink" | "named-credit" | "near-identical-text";
+export type Confidence = "confirmed" | "possible";
+export type Links = Link[];
+export type Kind = "place" | "number" | "severity" | "consequence";
+/**
+ * Differences from the earliest variant
+ */
+export type Changes = Change[];
+export type Variants = Variant[];
+export type Story = Sentence[];
 
 export interface Investigation {
-  schema_version: "1.0";
+  schema_version: "1.1";
   id: string;
   claim: string;
   review_status: ReviewStatus;
@@ -24,6 +35,10 @@ export interface Investigation {
   countries: Countries;
   articles: Articles;
   fact_checks: FactChecks;
+  links: Links;
+  variants: Variants;
+  measures: Measures;
+  story: Story;
 }
 export interface Coverage {
   sources: Sources;
@@ -73,7 +88,22 @@ export interface Article {
    */
   country: string | null;
   country_basis: CountryBasis;
+  relevance: Relevance;
   stance: Stance;
+  /**
+   * How sure the rule is. Not a probability of being right.
+   */
+  confidence: number;
+  /**
+   * Why this stance was given
+   */
+  basis: string;
+  decided_by: DecidedBy;
+  needs_review: boolean;
+  /**
+   * ID of the earliest article with nearly the same headline
+   */
+  copy_group: string;
 }
 export interface FactCheck {
   id: string;
@@ -85,4 +115,64 @@ export interface FactCheck {
    */
   rating: string | null;
   claim: string;
+}
+export interface Link {
+  source_article: string | null;
+  /**
+   * Set instead of source_article when a news agency is credited
+   */
+  source_name: string | null;
+  target_article: string;
+  evidence: Evidence;
+  confidence: Confidence;
+  detail: string;
+}
+export interface Variant {
+  id: string;
+  /**
+   * A typical headline from the group, not its first one
+   */
+  wording: string;
+  wording_article: string;
+  lang: string | null;
+  first_seen: string;
+  articles: string[];
+  changes: Changes;
+}
+export interface Change {
+  kind: Kind;
+  detail: string;
+}
+export interface Measures {
+  first_seen: Sighting | null;
+  relevant_articles: number;
+  publishers: number;
+  /**
+   * Publishers that ran at least one headline first in our sources
+   */
+  independent_publishers: number;
+  countries: number;
+  peak_day: PeakDay | null;
+  truth_lag: TruthLag | null;
+  variants: number;
+}
+export interface Sighting {
+  article_id: string;
+  at: string;
+}
+export interface PeakDay {
+  day: string;
+  articles: number;
+}
+/**
+ * A range, because fact-checks are dated only to the day.
+ */
+export interface TruthLag {
+  min_hours: number;
+  max_hours: number;
+  fact_check_date: string;
+}
+export interface Sentence {
+  text: string;
+  source_ids: [string, ...string[]];
 }

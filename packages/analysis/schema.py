@@ -47,7 +47,70 @@ class Article(Model):
     publisher_date: str | None = Field(description="The date the publisher gave, unverified, as received")
     country: str | None = Field(description="Publisher's country code, or null when unknown")
     country_basis: Literal["gdelt-2018", "override", "cctld", "unknown"]
-    stance: Literal["repeats", "reports-neutrally", "questions-or-debunks", "unrelated", "unclear", "unclassified"]
+    relevance: Literal["relevant", "unrelated", "unclear"]
+    stance: Literal["repeats", "reports-neutrally", "questions-or-debunks", "unrelated", "unclear"]
+    confidence: float = Field(ge=0, le=1, description="How sure the rule is. Not a probability of being right.")
+    basis: str = Field(description="Why this stance was given")
+    decided_by: Literal["rule", "person"]
+    needs_review: bool
+    copy_group: str = Field(description="ID of the earliest article with nearly the same headline")
+
+
+class Link(Model):
+    source_article: str | None
+    source_name: str | None = Field(description="Set instead of source_article when a news agency is credited")
+    target_article: str
+    evidence: Literal["hyperlink", "named-credit", "near-identical-text"]
+    confidence: Literal["confirmed", "possible"]
+    detail: str
+
+
+class Change(Model):
+    kind: Literal["place", "number", "severity", "consequence"]
+    detail: str
+
+
+class Variant(Model):
+    id: str
+    wording: str = Field(description="A typical headline from the group, not its first one")
+    wording_article: str
+    lang: str | None
+    first_seen: AwareDatetime
+    articles: list[str]
+    changes: list[Change] = Field(description="Differences from the earliest variant")
+
+
+class Sighting(Model):
+    article_id: str
+    at: AwareDatetime
+
+
+class PeakDay(Model):
+    day: date
+    articles: int
+
+
+class TruthLag(Model):
+    """A range, because fact-checks are dated only to the day."""
+    min_hours: float
+    max_hours: float
+    fact_check_date: date
+
+
+class Measures(Model):
+    first_seen: Sighting | None
+    relevant_articles: int
+    publishers: int
+    independent_publishers: int = Field(description="Publishers that ran at least one headline first in our sources")
+    countries: int
+    peak_day: PeakDay | None
+    truth_lag: TruthLag | None
+    variants: int
+
+
+class Sentence(Model):
+    text: str
+    source_ids: list[str] = Field(min_length=1)
 
 
 class FactCheck(Model):
@@ -60,7 +123,7 @@ class FactCheck(Model):
 
 
 class Investigation(Model):
-    schema_version: Literal["1.0"]
+    schema_version: Literal["1.1"]
     id: str
     claim: str
     review_status: Literal["unreviewed", "reviewed"]
@@ -68,6 +131,10 @@ class Investigation(Model):
     countries: list[Country]
     articles: list[Article]
     fact_checks: list[FactCheck]
+    links: list[Link]
+    variants: list[Variant]
+    measures: Measures
+    story: list[Sentence]
 
 
 def schema_json() -> str:

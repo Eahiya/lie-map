@@ -5,22 +5,35 @@ usage: python -m packages.analysis.build_case pentagon
 import hashlib
 import json
 import sys
+from collections import Counter
 from urllib.parse import urlsplit
 
 from packages.analysis.countries import Countries, load
+from packages.analysis.duplicates import cluster
+from packages.analysis.links import build_links
+from packages.analysis.measures import measure
+from packages.analysis.models import Models
 from packages.analysis.normalise import CACHE, HOAXES, ROOT, canonical_url
+from packages.analysis.review import apply_review, write_queue
 from packages.analysis.schema import Article, Country, Coverage, FactCheck, Investigation, Source
+from packages.analysis.stance import Thresholds, classify
+from packages.analysis.story import tell
+from packages.analysis.variants import find_variants
 from packages.sources.claimreview import search
 
 CASES = {
     "pentagon": {
         "claim": "A photo shows a large explosion near the Pentagon",
+        "statement": "There was an explosion near the Pentagon.",
+        "places": {"the White House": r"white house|белый дом|белого дома|casa blanca|weiße[sn]? haus|白宫|白宮"},
         "fact_check_pattern": r"pentag.*expl|expl.*pentag",
     },
 }
 GAPS = [
     "Social media and private messages are not included.",
-    "Articles were found by keywords in headlines and URLs. Relevance has not been reviewed.",
+    "Articles were found by keywords. Relevance and stance come from rules that read headlines only, and can be wrong.",
+    "The rules never label an article as repeating the claim. A person must decide that.",
+    "Wording groups are approximate and overlap.",
     "Only pages archived by GDELT are searched, and only between the dates shown.",
     "Times show when GDELT archived a page, which can be later than publication.",
     "Publisher countries come from a 2018 table with some corrections, and may be wrong.",
@@ -53,8 +66,21 @@ def articles_from(rows: list[dict], countries: Countries) -> list[Article]:
         out.append(Article(
             id=short_id("a", r["url"]), url=r["url"], title=r["title"] or None, publisher=r["domain"],
             lang=r["lang"], seen=r["seen"], seen_precision=r["seen_precision"],
-            publisher_date=r.get("publisher_date"), country=code, country_basis=basis, stance="unclassified"))
+            publisher_date=r.get("publisher_date"), country=code, country_basis=basis, relevance="unclear", stance="unclear", confidence=0, basis="not analysed",
+            decided_by="rule", needs_review=False, copy_group=short_id("a", r["url"])))
     return sorted(out, key=lambda a: (a.seen, a.id))
+
+
+def analyse(articles: list[Article], statement: str, models: Models) -> None:
+    """Fill in relevance, stance and copy groups. Headlines are data: they are only ever scored, never followed."""
+    signals = models.signals([a.title or "" for a in articles], statement)
+    for a, s in zip(articles, signals, strict=True):
+        v = classify(a.title or "", s, Thresholds())
+        a.relevance, a.stance, a.confidence, a.basis, a.needs_review = (
+            v.relevance, v.stance, min(1, max(0, v.confidence)), v.basis, v.needs_review)
+    groups = cluster(articles)
+    for a in articles:
+        a.copy_group = groups[a.id]
 
 
 def fact_checks(case: str, pattern: str) -> list[FactCheck]:
@@ -76,9 +102,22 @@ def main():
     rows = [json.loads(line) for p in sorted((CACHE / case).glob("*.jsonl"))
             for line in p.read_text().split("\n") if line]
     articles = articles_from(rows, countries)
+    checks = fact_checks(case, cfg["fact_check_pattern"])
+    analyse(articles, cfg["statement"], models := Models())
+    folder = ROOT / "case-files" / case
+    apply_review(articles, folder / "review.csv")
+    write_queue(articles, folder / "review.csv")
+    groups = {a.id: a.copy_group for a in articles}
+    vectors = dict(zip([a.id for a in articles], models.embed([a.title or "" for a in articles]), strict=True))
+    variants = find_variants(articles, groups, vectors, cfg["places"])
+    gkg_file = CACHE / f"{case}-gkg.jsonl"
+    gkg = {r["article"]: r for r in map(json.loads, gkg_file.read_text().split("\n")[:-1])} if gkg_file.exists() else {}
+    relevant = [a for a in articles if a.relevance == "relevant"]
+    links = build_links(relevant, groups, gkg)
+    measures = measure(articles, groups, checks, len(variants))
     used = sorted({a.country for a in articles if a.country})
     inv = Investigation(
-        schema_version="1.0", id=case, claim=cfg["claim"], review_status="unreviewed",
+        schema_version="1.1", id=case, claim=cfg["claim"], review_status="unreviewed",
         coverage=Coverage(
             sources=[Source(name="GDELT Article List", url="https://www.gdeltproject.org/", used_for="news articles"),
                      Source(name="Data Commons ClaimReview feed", url="https://datacommons.org/factcheck",
@@ -87,12 +126,16 @@ def main():
             unlocated_articles=sum(a.country is None for a in articles)),
         countries=[Country(code=c, name=countries.places[c][0], lon=countries.places[c][1],
                            lat=countries.places[c][2]) for c in used],
-        articles=articles, fact_checks=fact_checks(case, cfg["fact_check_pattern"]))
-    out = ROOT / "case-files" / case / "investigation.json"
+        articles=articles, fact_checks=checks, links=links, variants=variants, measures=measures,
+        story=tell(articles, checks, links, variants, measures))
+    out = folder / "investigation.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(inv.model_dump_json(indent=1) + "\n")
     print(f"{out.relative_to(ROOT)}: {len(articles)} articles, {len(used)} countries, "
           f"{inv.coverage.unlocated_articles} unlocated, {len(inv.fact_checks)} fact-checks")
+    print("stance", dict(Counter(a.stance for a in articles)), "| to review", sum(a.needs_review for a in articles))
+    print("links", dict(Counter(x.evidence for x in links)))
+    print("measures", measures.model_dump(mode="json"))
 
 
 if __name__ == "__main__":

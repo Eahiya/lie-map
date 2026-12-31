@@ -4,7 +4,8 @@ import { buildTimeline, countAt, countriesAt, HOUR, hourlyVolume, MIN_FOR_ANIMAT
 
 const a = (id: string, seen: string, country: string | null = "US"): Article => ({
   id, seen, country, url: "https://x.com/" + id, title: id, publisher: "x.com", lang: "en", seen_precision: "minute",
-  publisher_date: null, country_basis: "gdelt-2018", stance: "unclassified",
+  publisher_date: null, country_basis: "gdelt-2018", stance: "unclear",
+  relevance: "relevant", confidence: 0.5, basis: "", decided_by: "rule", needs_review: false, copy_group: id,
 });
 const list = [
   a("3", "2023-05-23T00:10:00Z", "GB"), a("1", "2023-05-22T14:31:00Z"),
@@ -31,6 +32,10 @@ describe("timeline", () => {
     expect(c.get("US")?.count).toBe(2);
     expect(c.get("GB")?.count).toBe(1);
     expect([...c.values()].reduce((s, x) => s + x.count, 0)).toBe(3);
+  });
+
+  it("counts only the chosen articles", () => {
+    expect([...countriesAt(t, t.end, (x) => x.id !== "1").entries()].map(([k, v]) => [k, v.count])).toEqual([["GB", 1], ["US", 1]]);
   });
 
   it("remembers when each country first and last appeared", () => {

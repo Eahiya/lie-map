@@ -1,0 +1,72 @@
+{
+  "warning": "Thresholds are chosen on the other claims, then scored on the held-out one. These labels were made by Claude and the\nword list was written after reading many of these headlines, so this is a development check and not an accuracy claim.\n",
+  "held_out": {
+    "pentagon": {
+      "n": 119,
+      "stance_macro_f1": 0.61,
+      "stance_macro_f1_majority_baseline": 0.21,
+      "relevance_f1": 0.98,
+      "relevance_f1_keyword_baseline": 0.97,
+      "thresholds": {
+        "relevant": 0.9,
+        "debunk": 0.3,
+        "contradict": 0.9,
+        "min_similarity": 0.76
+      }
+    },
+    "5g": {
+      "n": 50,
+      "stance_macro_f1": 0.55,
+      "stance_macro_f1_majority_baseline": 0.17,
+      "relevance_f1": 0.92,
+      "relevance_f1_keyword_baseline": 0.77,
+      "thresholds": {
+        "relevant": 0.7,
+        "debunk": 0.3,
+        "contradict": 0.9,
+        "min_similarity": 0.76
+      }
+    },
+    "note2000": {
+      "n": 50,
+      "stance_macro_f1": 0.49,
+      "stance_macro_f1_majority_baseline": 0.2,
+      "relevance_f1": 0.95,
+      "relevance_f1_keyword_baseline": 0.88,
+      "thresholds": {
+        "relevant": 0.5,
+        "debunk": 0.3,
+        "contradict": 0.9,
+        "min_similarity": 0.76
+      }
+    }
+  },
+  "confusion_true_to_predicted": {
+    "repeats": {
+      "reports-neutrally": 4,
+      "unclear": 4
+    },
+    "reports-neutrally": {
+      "reports-neutrally": 16,
+      "unrelated": 3,
+      "unclear": 8,
+      "questions-or-debunks": 1
+    },
+    "questions-or-debunks": {
+      "questions-or-debunks": 134,
+      "reports-neutrally": 2,
+      "unrelated": 3,
+      "unclear": 6
+    },
+    "unrelated": {
+      "unrelated": 30,
+      "questions-or-debunks": 2,
+      "unclear": 6
+    }
+  },
+  "stance_macro_f1_with_shipped_thresholds": {
+    "pentagon": 0.63,
+    "5g": 0.57,
+    "note2000": 0.49
+  }
+}

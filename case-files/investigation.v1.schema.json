@@ -87,16 +87,53 @@
           "title": "Country Basis",
           "type": "string"
         },
+        "relevance": {
+          "enum": [
+            "relevant",
+            "unrelated",
+            "unclear"
+          ],
+          "title": "Relevance",
+          "type": "string"
+        },
         "stance": {
           "enum": [
             "repeats",
             "reports-neutrally",
             "questions-or-debunks",
             "unrelated",
-            "unclear",
-            "unclassified"
+            "unclear"
           ],
           "title": "Stance",
+          "type": "string"
+        },
+        "confidence": {
+          "description": "How sure the rule is. Not a probability of being right.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "basis": {
+          "description": "Why this stance was given",
+          "title": "Basis",
+          "type": "string"
+        },
+        "decided_by": {
+          "enum": [
+            "rule",
+            "person"
+          ],
+          "title": "Decided By",
+          "type": "string"
+        },
+        "needs_review": {
+          "title": "Needs Review",
+          "type": "boolean"
+        },
+        "copy_group": {
+          "description": "ID of the earliest article with nearly the same headline",
+          "title": "Copy Group",
           "type": "string"
         }
       },
@@ -111,9 +148,40 @@
         "publisher_date",
         "country",
         "country_basis",
-        "stance"
+        "relevance",
+        "stance",
+        "confidence",
+        "basis",
+        "decided_by",
+        "needs_review",
+        "copy_group"
       ],
       "title": "Article",
+      "type": "object"
+    },
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "place",
+            "number",
+            "severity",
+            "consequence"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "Change",
       "type": "object"
     },
     "Country": {
@@ -250,6 +318,200 @@
       "title": "FactCheck",
       "type": "object"
     },
+    "Link": {
+      "additionalProperties": false,
+      "properties": {
+        "source_article": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Article"
+        },
+        "source_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set instead of source_article when a news agency is credited",
+          "title": "Source Name"
+        },
+        "target_article": {
+          "title": "Target Article",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "hyperlink",
+            "named-credit",
+            "near-identical-text"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "possible"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_article",
+        "source_name",
+        "target_article",
+        "evidence",
+        "confidence",
+        "detail"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "Measures": {
+      "additionalProperties": false,
+      "properties": {
+        "first_seen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sighting"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relevant_articles": {
+          "title": "Relevant Articles",
+          "type": "integer"
+        },
+        "publishers": {
+          "title": "Publishers",
+          "type": "integer"
+        },
+        "independent_publishers": {
+          "description": "Publishers that ran at least one headline first in our sources",
+          "title": "Independent Publishers",
+          "type": "integer"
+        },
+        "countries": {
+          "title": "Countries",
+          "type": "integer"
+        },
+        "peak_day": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PeakDay"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "truth_lag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TruthLag"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "variants": {
+          "title": "Variants",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "first_seen",
+        "relevant_articles",
+        "publishers",
+        "independent_publishers",
+        "countries",
+        "peak_day",
+        "truth_lag",
+        "variants"
+      ],
+      "title": "Measures",
+      "type": "object"
+    },
+    "PeakDay": {
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "format": "date",
+          "title": "Day",
+          "type": "string"
+        },
+        "articles": {
+          "title": "Articles",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "day",
+        "articles"
+      ],
+      "title": "PeakDay",
+      "type": "object"
+    },
+    "Sentence": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "source_ids"
+      ],
+      "title": "Sentence",
+      "type": "object"
+    },
+    "Sighting": {
+      "additionalProperties": false,
+      "properties": {
+        "article_id": {
+          "title": "Article Id",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "article_id",
+        "at"
+      ],
+      "title": "Sighting",
+      "type": "object"
+    },
     "Source": {
       "additionalProperties": false,
       "properties": {
@@ -274,12 +536,98 @@
       ],
       "title": "Source",
       "type": "object"
+    },
+    "TruthLag": {
+      "additionalProperties": false,
+      "description": "A range, because fact-checks are dated only to the day.",
+      "properties": {
+        "min_hours": {
+          "title": "Min Hours",
+          "type": "number"
+        },
+        "max_hours": {
+          "title": "Max Hours",
+          "type": "number"
+        },
+        "fact_check_date": {
+          "format": "date",
+          "title": "Fact Check Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "min_hours",
+        "max_hours",
+        "fact_check_date"
+      ],
+      "title": "TruthLag",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "wording": {
+          "description": "A typical headline from the group, not its first one",
+          "title": "Wording",
+          "type": "string"
+        },
+        "wording_article": {
+          "title": "Wording Article",
+          "type": "string"
+        },
+        "lang": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lang"
+        },
+        "first_seen": {
+          "format": "date-time",
+          "title": "First Seen",
+          "type": "string"
+        },
+        "articles": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Articles",
+          "type": "array"
+        },
+        "changes": {
+          "description": "Differences from the earliest variant",
+          "items": {
+            "$ref": "#/$defs/Change"
+          },
+          "title": "Changes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "wording",
+        "wording_article",
+        "lang",
+        "first_seen",
+        "articles",
+        "changes"
+      ],
+      "title": "Variant",
+      "type": "object"
     }
   },
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.0",
+      "const": "1.1",
       "title": "Schema Version",
       "type": "string"
     },
@@ -322,6 +670,30 @@
       },
       "title": "Fact Checks",
       "type": "array"
+    },
+    "links": {
+      "items": {
+        "$ref": "#/$defs/Link"
+      },
+      "title": "Links",
+      "type": "array"
+    },
+    "variants": {
+      "items": {
+        "$ref": "#/$defs/Variant"
+      },
+      "title": "Variants",
+      "type": "array"
+    },
+    "measures": {
+      "$ref": "#/$defs/Measures"
+    },
+    "story": {
+      "items": {
+        "$ref": "#/$defs/Sentence"
+      },
+      "title": "Story",
+      "type": "array"
     }
   },
   "required": [
@@ -332,7 +704,11 @@
     "coverage",
     "countries",
     "articles",
-    "fact_checks"
+    "fact_checks",
+    "links",
+    "variants",
+    "measures",
+    "story"
   ],
   "title": "Investigation",
   "type": "object"

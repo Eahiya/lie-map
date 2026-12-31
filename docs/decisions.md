@@ -11,3 +11,10 @@
 | 1 | The map draws land only, no borders | Avoids taking a side on disputed borders. Revisit in Phase 3 |
 | 1 | A publisher with an unclear country is left off the map and counted | A wrong point is worse than a missing one |
 | 1 | No `apps/api` yet | Nothing needs a server until Live Investigation in Phase 6 |
+| 2 | Stance comes from a visible word list plus a language model, not a model alone | The small model first tried was close to guessing. The list caught 25 of 25 debunks for 5G |
+| 2 | mDeBERTa-v3-base (MIT) replaces the smaller MiniLM model for inference | Clearly better on our labels, about 1 minute for 1,000 headlines on 4 processor cores |
+| 2 | Rules never output `repeats`. Those headlines wait for a person | When allowed to, the model was right in 3 of 12 cases |
+| 2 | Contradiction from the model alone gives `unclear` | It also fires on unrelated business news |
+| 2 | Each language's average is removed before grouping wordings | Without this the groups were simply languages |
+| 2 | Truth lag is a range | Fact-checks are dated only to the day |
+| 2 | Personal names in GDELT's author field are dropped on reading | Only known news agencies are kept |

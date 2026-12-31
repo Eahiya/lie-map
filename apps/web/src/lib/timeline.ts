@@ -40,12 +40,12 @@ export interface CountryState {
   last: number;
 }
 
-export function countriesAt(t: Timeline, now: number): Map<string, CountryState> {
+export function countriesAt(t: Timeline, now: number, keep: (a: Article) => boolean = () => true): Map<string, CountryState> {
   const out = new Map<string, CountryState>();
   const n = countAt(t, now);
   for (let i = 0; i < n; i++) {
-    const code = t.articles[i]!.country;
-    if (!code) continue;
+    const { country: code } = t.articles[i]!;
+    if (!code || !keep(t.articles[i]!)) continue;
     const time = t.times[i]!;
     const s = out.get(code);
     if (s) {

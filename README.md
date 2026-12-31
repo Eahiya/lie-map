@@ -2,8 +2,8 @@
 
 See when a debunked claim appeared in public news sources around the world. Early development.
 
-The included case is a **demo and has not been reviewed**. Its articles are keyword matches and are not yet classified as
-repeating, reporting or debunking the claim. Headlines belong to their publishers.
+The included case is a **demo and has not been reviewed**. Labels come from rules that read only
+headlines, and some headlines still need a person to decide. Headlines belong to their publishers.
 
 ## See the demo
 
@@ -29,7 +29,8 @@ Open http://localhost:3000 and press Play. The case file is already included.
 
 ## Rebuild the data
 
-Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). Downloads about 1 GB in total. Run from this folder:
+Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). Downloads about 9 GB in total, most of it scanned and not kept, plus the
+Python libraries and two language models (about 1.5 GB). Run from this folder:
 
 ```bash
 uv run python -m scripts.fetch_reference
@@ -40,8 +41,15 @@ uv run python -m packages.sources.gdelt pentagon
 ```
 
 ```bash
-uv run python -m packages.analysis.build_case pentagon
+uv run python -m packages.sources.gkg_links pentagon
 ```
+
+```bash
+uv run --extra nlp python -m packages.analysis.build_case pentagon
+```
+
+To decide a flagged headline, fill in `decision` and `reviewer` in `case-files/pentagon/review.csv`, then run the last
+command again. Decisions are `repeats`, `reports-neutrally`, `questions-or-debunks`, `unrelated` or `unclear`.
 
 ## Test
 
@@ -53,6 +61,12 @@ In `apps/web`:
 
 ```bash
 npm test
+```
+
+Repeat the development check of the headline rules:
+
+```bash
+uv run --extra nlp python -m packages.evaluation.dev_check
 ```
 
 After changing `packages/analysis/schema.py`, run `uv run python -m packages.analysis.schema`, then `npm run types`

@@ -6,6 +6,13 @@ dependencies = [
     "pydantic>=2.14.4",
 ]
 
+[project.optional-dependencies]
+nlp = [
+    "scikit-learn>=1.10.0",
+    "sentence-transformers>=6.3.0",
+    "sentencepiece>=0.2.3",
+]
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
 

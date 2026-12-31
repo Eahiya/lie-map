@@ -5,6 +5,7 @@ import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { Map as MapLibre, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Country } from "@/lib/investigation";
+import type { Rgb } from "@/lib/stance";
 import { HOUR, type CountryState } from "@/lib/timeline";
 
 /** Timeline time a country's first pulse takes to expand. It happens once. */
@@ -19,9 +20,10 @@ export default function SpreadMap(props: {
   now: number;
   selected: string | null;
   showPulse: boolean;
+  color: Rgb;
   onSelect: (code: string | null) => void;
 }) {
-  const { countries, states, now, selected, showPulse, onSelect } = props;
+  const { countries, states, now, selected, showPulse, color, onSelect } = props;
   const box = useRef<HTMLDivElement>(null);
   const overlay = useRef<MapLibreOverlay | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,12 +85,12 @@ export default function SpreadMap(props: {
           id: "pulse", data: pulsing, radiusUnits: "pixels", lineWidthUnits: "pixels", filled: false, stroked: true,
           getPosition: (p) => [p.lon, p.lat], getLineWidth: 1.5,
           getRadius: (p) => radius(p.count) + 22 * progress(p),
-          getLineColor: (p) => [243, 238, 227, Math.round(220 * (1 - progress(p)))],
+          getLineColor: (p) => [...color, Math.round(220 * (1 - progress(p)))],
         }),
         new ScatterplotLayer<Point>({
           id: "countries", data: points, radiusUnits: "pixels", lineWidthUnits: "pixels", stroked: true, pickable: true,
           getPosition: (p) => [p.lon, p.lat], getRadius: (p) => radius(p.count),
-          getFillColor: (p) => [243, 238, 227, p.code === selected ? 235 : 125], getLineColor: [243, 238, 227, 255],
+          getFillColor: (p) => [...color, p.code === selected ? 235 : 125], getLineColor: [...color, 255],
           getLineWidth: (p) => (p.code === selected ? 3 : 1),
           onClick: ({ object }) => {
             if (object) onSelect(object.code === selected ? null : object.code);
@@ -96,7 +98,7 @@ export default function SpreadMap(props: {
         }),
       ],
     });
-  }, [countries, states, now, selected, showPulse, onSelect]);
+  }, [countries, states, now, selected, showPulse, color, onSelect]);
 
   if (failed)
     return (

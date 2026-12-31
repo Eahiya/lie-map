@@ -52,7 +52,7 @@ def test_articles_keep_earliest_sighting_in_time_order():
                          row("http://bbc.co.uk/a", "2023-05-22T14:31:00Z"),
                          row("javascript:alert(1)", "2023-05-22T10:00:00Z")], C)
     assert [a.seen.isoformat() for a in out] == ["2023-05-22T14:31:00+00:00", "2023-05-22T16:00:00+00:00"]
-    assert {a.stance for a in out} == {"unclassified"}
+    assert {a.stance for a in out} == {"unclear"}
     assert len({a.id for a in out}) == 2
 
 
@@ -82,6 +82,12 @@ def test_committed_cases_are_valid():
         assert all(a.country in codes for a in inv.articles if a.country)
         assert len({a.id for a in inv.articles}) == len(inv.articles)
         assert all(inv.coverage.window_start <= a.seen.date() <= inv.coverage.window_end for a in inv.articles)
+        ids = {a.id for a in inv.articles}
+        cited = ids | {f.id for f in inv.fact_checks}
+        assert all(set(x.source_ids) <= cited for x in inv.story)
+        assert all(x.target_article in ids and (x.source_article in ids) != bool(x.source_name) for x in inv.links)
+        assert all(x.confidence == "possible" for x in inv.links if x.evidence == "near-identical-text")
+        assert not [a.id for a in inv.articles if a.stance == "repeats" and a.decided_by != "person"]
 
 
 def test_shared_codes_resolve_to_the_country_not_a_small_territory():
