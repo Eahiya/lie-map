@@ -67,7 +67,7 @@ questioned the claim, and when named fact-checkers answered. It never decides wh
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   A[Collect headlines] --> B[Keep relevant ones]
   B --> C[Suggest a stance]
   C --> D{May repeat<br/>the claim?}
