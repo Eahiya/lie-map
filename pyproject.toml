@@ -1,6 +1,9 @@
 [project]
 name = "the-lie-map"
 version = "0.0.0"
+description = "Replay how a viral claim moved through the world's news"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14.4",

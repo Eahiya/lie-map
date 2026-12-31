@@ -51,6 +51,6 @@ Weak points:
 
 Open:
 - 41 headlines in `case-files/pentagon/review.csv` need a decision.
-- GDELT and Data Commons terms are still unread, because their sites are blocked here.
+- GDELT and Data Commons terms were read only through search summaries. A person should open both pages.
 - `publisher-countries.csv` needs human review.
 - Laptop details, Google API key, Case File choices.
