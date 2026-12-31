@@ -1,7 +1,8 @@
 import type { Article } from "./investigation";
+import type { Stance } from "./stance";
 
 export const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 /** Brief, section 9: fewer sources than this is not enough evidence to play a spread. */
 export const MIN_FOR_ANIMATION = 5;
 
@@ -34,31 +35,12 @@ export function countAt(t: Timeline, now: number): number {
   return lo;
 }
 
-export interface CountryState {
-  count: number;
-  first: number;
-  last: number;
-}
-
-export function countriesAt(t: Timeline, now: number, keep: (a: Article) => boolean = () => true): Map<string, CountryState> {
-  const out = new Map<string, CountryState>();
-  const n = countAt(t, now);
-  for (let i = 0; i < n; i++) {
-    const { country: code } = t.articles[i]!;
-    if (!code || !keep(t.articles[i]!)) continue;
-    const time = t.times[i]!;
-    const s = out.get(code);
-    if (s) {
-      s.count++;
-      s.last = time;
-    } else out.set(code, { count: 1, first: time, last: time });
-  }
-  return out;
-}
-
-export function hourlyVolume(t: Timeline): number[] {
-  const v = new Array<number>(Math.round((t.end - t.start) / HOUR)).fill(0);
-  for (const time of t.times) v[Math.floor((time - t.start) / HOUR)]!++;
+/** Articles per hour, split by stance. */
+export function hourlyVolume(t: Timeline): Record<Stance, number>[] {
+  const v = Array.from({ length: Math.round((t.end - t.start) / HOUR) }, () => (
+    { repeats: 0, "reports-neutrally": 0, "questions-or-debunks": 0, unclear: 0, unrelated: 0 }
+  ));
+  t.articles.forEach((a, i) => v[Math.floor((t.times[i]! - t.start) / HOUR)]![a.stance]++);
   return v;
 }
 

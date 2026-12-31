@@ -83,7 +83,7 @@ def analyse(articles: list[Article], statement: str, models: Models) -> None:
         a.copy_group = groups[a.id]
 
 
-def fact_checks(case: str, pattern: str) -> list[FactCheck]:
+def fact_checks(case: str, pattern: str, countries: Countries) -> list[FactCheck]:
     cache = CACHE / f"{case}-factchecks.json"
     if not cache.exists():
         found = search(CACHE / "claimreview-feed.json", pattern)
@@ -93,7 +93,7 @@ def fact_checks(case: str, pattern: str) -> list[FactCheck]:
         if safe_url(r["url"]):
             seen.setdefault(short_id("f", r["url"]), r)
     return [FactCheck(id=i, url=r["url"], publisher=r["publisher"].strip(), date=r["date"],
-                      rating=r["rating"], claim=r["claim"]) for i, r in seen.items()]
+                      country=countries.resolve(urlsplit(r["url"]).hostname)[0], rating=r["rating"], claim=r["claim"]) for i, r in seen.items()]
 
 
 def main():
@@ -102,7 +102,7 @@ def main():
     rows = [json.loads(line) for p in sorted((CACHE / case).glob("*.jsonl"))
             for line in p.read_text().split("\n") if line]
     articles = articles_from(rows, countries)
-    checks = fact_checks(case, cfg["fact_check_pattern"])
+    checks = fact_checks(case, cfg["fact_check_pattern"], countries)
     analyse(articles, cfg["statement"], models := Models())
     folder = ROOT / "case-files" / case
     apply_review(articles, folder / "review.csv")
@@ -115,9 +115,9 @@ def main():
     relevant = [a for a in articles if a.relevance == "relevant"]
     links = build_links(relevant, groups, gkg)
     measures = measure(articles, groups, checks, len(variants))
-    used = sorted({a.country for a in articles if a.country})
+    used = sorted({x.country for x in [*articles, *checks] if x.country})
     inv = Investigation(
-        schema_version="1.1", id=case, claim=cfg["claim"], review_status="unreviewed",
+        schema_version="1.2", id=case, claim=cfg["claim"], claim_lang="en", review_status="unreviewed",
         coverage=Coverage(
             sources=[Source(name="GDELT Article List", url="https://www.gdeltproject.org/", used_for="news articles"),
                      Source(name="Data Commons ClaimReview feed", url="https://datacommons.org/factcheck",

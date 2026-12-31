@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Article } from "./investigation";
-import { buildTimeline, countAt, countriesAt, HOUR, hourlyVolume, MIN_FOR_ANIMATION, nextDayStop } from "./timeline";
+import { buildTimeline, countAt, HOUR, hourlyVolume, MIN_FOR_ANIMATION, nextDayStop } from "./timeline";
 
 const a = (id: string, seen: string, country: string | null = "US"): Article => ({
   id, seen, country, url: "https://x.com/" + id, title: id, publisher: "x.com", lang: "en", seen_precision: "minute",
@@ -27,28 +27,12 @@ describe("timeline", () => {
     expect(countAt(t, t.end)).toBe(4);
   });
 
-  it("never places an article with an unknown country", () => {
-    const c = countriesAt(t, t.end);
-    expect(c.get("US")?.count).toBe(2);
-    expect(c.get("GB")?.count).toBe(1);
-    expect([...c.values()].reduce((s, x) => s + x.count, 0)).toBe(3);
-  });
-
-  it("counts only the chosen articles", () => {
-    expect([...countriesAt(t, t.end, (x) => x.id !== "1").entries()].map(([k, v]) => [k, v.count])).toEqual([["GB", 1], ["US", 1]]);
-  });
-
-  it("remembers when each country first and last appeared", () => {
-    const us = countriesAt(t, t.end).get("US")!;
-    expect(us.first).toBe(Date.parse("2023-05-22T14:31:00Z"));
-    expect(us.last).toBe(Date.parse("2023-05-24T09:00:00Z"));
-  });
-
   it("hourly volume covers the whole span and adds up", () => {
     const v = hourlyVolume(t);
     expect(v.length).toBe((t.end - t.start) / HOUR);
-    expect(v[0]).toBe(2);
-    expect(v.reduce((s, n) => s + n, 0)).toBe(4);
+    expect(v[0]!.unclear).toBe(2);
+    expect(v.reduce((n, x) => n + x.repeats, 0)).toBe(0);
+    expect(v.reduce((n, x) => n + x.unclear, 0)).toBe(4);
   });
 
   it("day steps stop at each UTC midnight, then the end", () => {

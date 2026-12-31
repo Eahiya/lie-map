@@ -27,9 +27,10 @@ export type Variants = Variant[];
 export type Story = Sentence[];
 
 export interface Investigation {
-  schema_version: "1.1";
+  schema_version: "1.2";
   id: string;
   claim: string;
+  claim_lang: string;
   review_status: ReviewStatus;
   coverage: Coverage;
   countries: Countries;
@@ -110,6 +111,10 @@ export interface FactCheck {
   url: string;
   publisher: string;
   date: string | null;
+  /**
+   * Publisher's country code, or null when unknown
+   */
+  country: string | null;
   /**
    * The fact-checker's own words
    */

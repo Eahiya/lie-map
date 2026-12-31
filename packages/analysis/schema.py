@@ -118,14 +118,16 @@ class FactCheck(Model):
     url: Url
     publisher: str
     date: date | None
+    country: str | None = Field(description="Publisher's country code, or null when unknown")
     rating: str | None = Field(description="The fact-checker's own words")
     claim: str
 
 
 class Investigation(Model):
-    schema_version: Literal["1.1"]
+    schema_version: Literal["1.2"]
     id: str
     claim: str
+    claim_lang: str
     review_status: Literal["unreviewed", "reviewed"]
     coverage: Coverage
     countries: list[Country]

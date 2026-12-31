@@ -1,4 +1,4 @@
-import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/public-sans";
 import "@fontsource/ibm-plex-mono";
 import "maplibre-gl/dist/maplibre-gl.css";

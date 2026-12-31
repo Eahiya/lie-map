@@ -1,25 +1,32 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Investigation } from "@/lib/investigation";
-import { PAPER, SHOWN, type Stance, STANCES } from "@/lib/stance";
-import { buildTimeline, countAt, countriesAt, HOUR, hourlyVolume, nextDayStop } from "@/lib/timeline";
+import { SHOWN, type Stance, STANCES } from "@/lib/stance";
+import { buildTimeline, countAt, HOUR, hourlyVolume, nextDayStop } from "@/lib/timeline";
+import { factCheckMoment, frameAt, trackWords, WINDOW, wordingTrack } from "@/lib/wording";
+import { ClaimWords } from "./ClaimWords";
 import { Findings } from "./Findings";
+import { Scrubber } from "./Scrubber";
+import { SourcesPanel } from "./SourcesPanel";
+import type { Insets } from "./SpreadMap";
 
-const SpreadMap = dynamic(() => import("./SpreadMap"), {
-  ssr: false,
-  loading: () => <p className="grid h-full place-items-center">Loading the map…</p>,
-});
+const SpreadMap = dynamic(() => import("./SpreadMap"), { ssr: false });
 
 /** Timeline hours shown per real second at 1x. */
-const RATE = 3;
-const PAGE = 25;
-const button = "cursor-pointer rounded border border-line px-3 py-2 transition-colors duration-150 hover:bg-ink-2 disabled:cursor-default disabled:opacity-60";
+const RATE = 2;
+/** Width of the open sources panel on wide screens. */
+const PANEL = 400;
 const when = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
 });
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const short = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const stamp = (ms: number) => `${when.format(ms)} UTC`;
+const stampIso = (iso: string) => stamp(Date.parse(iso));
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 function useReducedMotion() {
@@ -37,14 +44,42 @@ function useReducedMotion() {
 export function CasePlayer({ data }: { data: Investigation }) {
   const t = useMemo(() => buildTimeline(data.articles.filter((a) => a.relevance !== "unrelated")), [data]);
   const volume = useMemo(() => hourlyVolume(t), [t]);
+  const track = useMemo(() => wordingTrack(t, data.claim, data.claim_lang), [t, data]);
+  const words = useMemo(() => trackWords(track.map((f) => f.text)), [track]);
+  const moment = useMemo(() => factCheckMoment(data.fact_checks, t.start), [data, t]);
   const reduced = useReducedMotion();
   const [now, setNow] = useState(t.canAnimate ? t.start : t.end);
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null);
   const [stance, setStance] = useState<Stance | null>(null);
-  const [limit, setLimit] = useState(PAGE);
+  const [confirmed, setConfirmed] = useState(true);
+  const [possible, setPossible] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [article, setArticle] = useState<string | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
+  const [said, setSaid] = useState("");
   const playing = running && !reduced && now < t.end;
+
+  const top = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const sources = useRef<HTMLButtonElement>(null);
+  const [insets, setInsets] = useState<Insets>({ top: 40, right: 24, bottom: 200, left: 24 });
+
+  useEffect(() => {
+    const measure = () => {
+      const wide = matchMedia("(min-width: 1024px)").matches;
+      const text = top.current!;
+      setInsets({
+        top: wide ? 40 : text.offsetHeight, bottom: bottom.current!.offsetHeight,
+        left: wide ? text.offsetWidth - 10 : 10, right: wide ? (open ? PANEL + 24 : 56) : 10,
+      });
+    };
+    measure();
+    const o = new ResizeObserver(measure);
+    o.observe(top.current!);
+    o.observe(bottom.current!);
+    return () => o.disconnect();
+  }, [open]);
 
   useEffect(() => {
     if (!playing) return;
@@ -60,244 +95,182 @@ export function CasePlayer({ data }: { data: Investigation }) {
     return () => cancelAnimationFrame(frame);
   }, [playing, speed, t.end]);
 
-  const seen = t.articles.slice(0, countAt(t, now));
-  const inStance = seen.filter((a) => !stance || a.stance === stance);
-  const count = inStance.length;
-  const states = useMemo(() => countriesAt(t, now, (a) => !stance || a.stance === stance), [t, now, stance]);
-  const unrelated = data.articles.length - t.articles.length;
-  const toReview = data.articles.filter((a) => a.needs_review).length;
-  const names = useMemo(() => new Map(data.countries.map((c) => [c.code, c.name])), [data]);
-  const onSelect = useCallback((code: string | null) => {
-    setSelected(code);
-    setLimit(PAGE);
+  const count = countAt(t, now);
+  const seen = useMemo(() => t.articles.slice(0, count), [t, count]);
+  const newestFirst = useMemo(() => seen.filter((a) => !stance || a.stance === stance).reverse(), [seen, stance]);
+  const places = useMemo(() => new Set(seen.map((a) => a.country).filter(Boolean)).size, [seen]);
+  const unlocated = useMemo(() => t.articles.filter((a) => !a.country).length, [t]);
+  const n = frameAt(track, now);
+  const frame = track[n]!;
+
+  const scrub = useCallback((ms: number) => {
+    setRunning(false);
+    setNow(ms);
   }, []);
-
-  const visible = inStance.filter((a) => !selected || a.country === selected).reverse();
-  const ranked = [...states].sort((a, b) => b[1].count - a[1].count);
-  const unlocated = inStance.filter((a) => !a.country).length;
-  const peak = Math.max(1, ...volume);
-
+  const step = (ms: number) => {
+    setNow(ms);
+    setSaid(`${stamp(ms)}. ${countAt(t, ms)} articles so far. ${track[frameAt(track, ms)]!.text}`);
+  };
   const toggle = () => {
     if (playing) return setRunning(false);
     if (now >= t.end) setNow(t.start);
     setRunning(true);
   };
+  const select = useCallback((id: string | null) => {
+    setArticle(id);
+    if (!id) return;
+    setRunning(false);
+    setOpen(true);
+  }, []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setArticle(null);
+    sources.current?.focus({ preventScroll: true });
+  }, []);
+
+  const checked = moment && now >= moment.by;
+  const during = moment && !checked && now > moment.from;
 
   return (
-    <main className="mx-auto max-w-[1500px] p-4 lg:p-6">
-      <header className="mb-4 flex flex-col gap-1">
-        <p className="text-sm text-muted">The Lie Map · Demo case, not yet reviewed</p>
-        <h1 className="font-serif text-3xl leading-tight text-balance lg:text-4xl">“{data.claim}”</h1>
-        <p className="text-sm text-muted">
-          The Lie Map does not decide what is true. See the{" "}
-          <a className="underline" href="#fact-checks">published fact-checks</a>.
-        </p>
-      </header>
+    <main>
+      <section aria-label="Map of the spread" className="relative h-dvh min-h-[680px] overflow-hidden bg-ink">
+        <div className="absolute inset-0">
+          <SpreadMap
+            t={t} countries={data.countries} links={data.links} now={now} moving={playing} stance={stance} selected={article}
+            showConfirmed={confirmed} showPossible={possible} moment={moment} insets={insets} still={reduced} onSelect={select}
+          />
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div>
-          <div className="h-[46dvh] min-h-[280px] overflow-hidden rounded border border-line text-ink lg:h-[62dvh] [&>p]:text-paper">
-            <SpreadMap
-              countries={data.countries} states={states} now={now} selected={selected}
-              showPulse={!reduced && t.canAnimate} onSelect={onSelect}
-              color={stance ? STANCES[stance].rgb : PAPER}
-            />
+        <div
+          ref={top}
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-ink from-85% to-transparent px-4 pt-4 pb-4 md:px-6 lg:inset-x-auto lg:bottom-0 lg:left-0 lg:w-[430px] lg:bg-linear-to-r lg:from-60% lg:pt-6 lg:pr-14 lg:pl-8"
+        >
+          <p className="font-serif text-lg">The Lie Map <span className="ml-2 font-sans text-xs text-muted lg:text-sm">Demo, not yet reviewed</span></p>
+          <h1 className={`mt-2 max-w-[640px] text-sm text-muted transition-opacity duration-500 lg:mt-10 lg:text-base ${n === 0 ? "opacity-0" : ""}`}>
+            The claim: “{data.claim}”
+          </h1>
+          <div className="mt-2 max-w-[640px] lg:mt-4">
+            <ClaimWords text={frame.text} words={words[n]!} lang={data.claim_lang} still={reduced} />
           </div>
-          <p className="mt-2 text-sm text-muted">
-            Each circle is the <strong className="text-paper">publisher’s country</strong>, not where readers were. Larger
-            circles mean more articles.
+          <motion.div layout={reduced ? false : "position"} transition={{ duration: 0.5 }} className="max-w-[640px] text-sm lg:mt-5">
+          <p className="mt-1 min-h-10 text-muted lg:min-h-0">
+            {n === 0
+              ? `This is the claim we searched for.${!t.canAnimate ? "" : reduced ? " Use Next day to see how headlines worded it." : " Press Play to see how headlines worded it."}`
+              : `Most-used English headline, ${short.format(frame.from)} to ${hour.format(Math.min(frame.from + WINDOW, t.end))} UTC. Seen ${frame.articles.length} times. New words are underlined.`}
           </p>
-          <fieldset className="mt-4">
-            <legend className="text-sm text-muted">Show articles that</legend>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {[null, ...SHOWN].map((s) => {
-                const n = s ? seen.filter((a) => a.stance === s).length : seen.length;
-                return (
-                  <label
-                    key={s ?? "all"}
-                    className="cursor-pointer rounded border border-line px-3 py-2 text-sm transition-colors duration-150 hover:bg-ink-2 has-checked:border-paper has-checked:bg-ink-2 has-focus-visible:outline-2 has-focus-visible:outline-paper"
-                  >
-                    <input
-                      type="radio" name="stance" className="sr-only" checked={stance === s}
-                      onChange={() => {
-                        setStance(s);
-                        setLimit(PAGE);
-                      }}
-                    />
-                    {s && <span aria-hidden="true" className={STANCES[s].text}>{STANCES[s].symbol} </span>}
-                    {s ? STANCES[s].label : "All"} <span className="font-mono tabular-nums">{n}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-sm text-muted">
-              Labels come from rules that read only the headline.
-              {toReview > 0 && ` ${toReview} headlines are waiting for a person to decide, because the rules never label an article as repeating the claim.`}
-            </p>
+          <div className="mt-1.5 min-h-10 lg:mt-5">
+            {checked ? (
+              <motion.p initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} data-testid="fact-check">
+                <span aria-hidden="true" className="text-debunks">◆ </span>
+                First dated fact-check:{" "}
+                <a className="pointer-events-auto underline" href={moment.check.url} target="_blank" rel="noopener noreferrer nofollow">{moment.check.publisher}</a>,{" "}
+                {day.format(moment.by - 1)}. Their rating: “{moment.check.rating ?? "none given"}”
+              </motion.p>
+            ) : during ? (
+              <p className="text-muted">The first dated fact-check came out at some time on this day.</p>
+            ) : (
+              <p className="text-muted">{moment ? "No dated fact-check yet." : "No published fact-check found. That does not mean the claim is true or false."}</p>
+            )}
+          </div>
+          </motion.div>
+        </div>
+
+        <button
+          ref={sources} className="btn absolute top-3 right-3 z-10 text-sm lg:top-5 lg:right-5" aria-expanded={open}
+          onClick={() => {
+            setArticle(null);
+            setOpen(true);
+          }}
+        >
+          Sources
+        </button>
+
+        <div ref={bottom} className={`absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-ink from-75% to-transparent px-4 pt-6 pb-3 md:px-6 lg:px-8 ${open ? "lg:right-[400px]" : ""}`}>
+          <fieldset className="flex flex-wrap items-center text-[13px] lg:gap-1 lg:text-sm">
+            <legend className="sr-only">Show articles that</legend>
+            {[null, ...SHOWN].map((s) => (
+              <label
+                key={s ?? "all"}
+                className="cursor-pointer rounded border border-transparent px-1.5 py-1 transition-colors lg:px-2 lg:py-1.5 duration-150 hover:border-line has-checked:border-line has-checked:bg-ink-2 has-focus-visible:outline-2 has-focus-visible:outline-paper"
+              >
+                <input type="radio" name="stance" className="sr-only" checked={stance === s} onChange={() => setStance(s)} />
+                {s && <span aria-hidden="true" className={STANCES[s].text}>{STANCES[s].symbol} </span>}
+                {s ? STANCES[s].label : "All"}{" "}
+                <span className="font-mono text-muted tabular-nums">{s ? seen.filter((a) => a.stance === s).length : seen.length}</span>
+              </label>
+            ))}
+            <span className="hidden h-5 w-px bg-line lg:mx-2 lg:block" />
+            <label className="flex cursor-pointer items-center gap-2 px-1.5 py-1 lg:px-2 lg:py-1.5">
+              <input type="checkbox" className="accent-paper" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              <span aria-hidden="true" className="w-5 border-t-2 border-paper" />Confirmed links
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 px-1.5 py-1 lg:px-2 lg:py-1.5">
+              <input type="checkbox" className="accent-paper" checked={possible} onChange={(e) => setPossible(e.target.checked)} />
+              <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-paper" /><span>Possible links<span className="hidden md:inline">, same headline</span></span>
+            </label>
           </fieldset>
 
           {t.canAnimate ? (
-            <section aria-label="Timeline" className="mt-4">
-              <div className="flex flex-wrap items-center gap-3">
+            <section aria-label="Timeline" className="mt-2">
+              <div className="mb-2 flex items-center gap-x-3 lg:gap-x-4">
                 {reduced ? (
-                  <>
-                    <button className={button} onClick={() => setNow(t.start)}>Start</button>
-                    <button className={button} disabled={now >= t.end} onClick={() => setNow(nextDayStop(t, now))}>
-                      Next day
-                    </button>
-                  </>
+                  <div className="flex gap-2">
+                    <button className="btn" onClick={() => step(t.start)}>Start</button>
+                    <button className="btn" disabled={now >= t.end} onClick={() => step(nextDayStop(t, now))}>Next day</button>
+                  </div>
                 ) : (
                   <>
-                    <button className={`${button} w-20 bg-paper font-semibold text-ink hover:bg-white`} onClick={toggle}>
+                    <button
+                      className="w-[5.5rem] shrink-0 cursor-pointer rounded bg-paper px-4 py-2 font-semibold text-ink transition-colors duration-150 hover:bg-white"
+                      onClick={toggle}
+                    >
                       {playing ? "Pause" : now >= t.end ? "Replay" : "Play"}
                     </button>
                     <label className="flex items-center gap-2 text-sm">
-                      Speed
-                      <select
-                        className="rounded border border-line bg-ink px-2 py-2" value={speed}
-                        onChange={(e) => setSpeed(Number(e.target.value))}
-                      >
+                      <span className="sr-only md:not-sr-only">Speed</span>
+                      <select className="rounded border border-line bg-ink-2 px-2 py-2" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
                         {[0.5, 1, 2, 4].map((s) => <option key={s} value={s}>{s}×</option>)}
                       </select>
                     </label>
                   </>
                 )}
-                <output className="font-mono text-sm tabular-nums" data-testid="clock">{stamp(now)}</output>
+                <div className="lg:flex lg:gap-4">
+                <output className="block font-mono text-[13px] whitespace-nowrap tabular-nums lg:text-sm" data-testid="clock">{stamp(now)}</output>
+                <p className="text-[13px] whitespace-nowrap tabular-nums lg:text-sm">
+                  <span data-testid="count">{seen.length}</span> articles, {places} {places === 1 ? "country" : "countries"}
+                </p>
+                </div>
               </div>
-              <svg
-                className="mt-3 block h-14 w-full" viewBox={`0 0 ${volume.length} 1`} preserveAspectRatio="none"
-                role="img" aria-label={`Articles seen per hour. The busiest hour had ${peak}.`}
-              >
-                {volume.map((v, i) => (
-                  <rect
-                    key={i} x={i + 0.1} width={0.8} y={1 - v / peak} height={v / peak}
-                    className={t.start + i * HOUR <= now ? "fill-paper" : "fill-line"}
-                  />
-                ))}
-              </svg>
-              <input
-                type="range" className="block w-full accent-paper" aria-label="Time" aria-valuetext={stamp(now)}
-                min={t.start} max={t.end} step={60_000} value={now}
-                onChange={(e) => {
-                  setRunning(false);
-                  setNow(Number(e.target.value));
-                }}
-              />
-              <p className="mt-1 text-sm text-muted">Articles seen per hour. Busiest hour: {peak}.</p>
+              <Scrubber t={t} volume={volume} now={now} stamp={stamp(now)} moment={moment} onScrub={scrub} />
             </section>
           ) : (
-            <p role="status" className="mt-4 rounded border border-line p-4">
-              Not enough evidence. Only {t.articles.length} {t.articles.length === 1 ? "source was" : "sources were"} found,
-              so no spread is played.
+            <p role="status" className="my-3 rounded border border-line bg-ink-2 p-4">
+              Not enough evidence. Only {t.articles.length} {t.articles.length === 1 ? "source was" : "sources were"} found, so no
+              spread is played.
             </p>
           )}
+          <p className="text-xs leading-relaxed text-muted">
+            Each mark is one article, at its <strong className="text-paper">publisher’s country</strong>, not where readers were.{" "}
+            <span className="hidden md:inline">
+              Marks fill outward in the order seen. {unlocated > 0 && `${unlocated} with an unknown country are not on the map. `}
+            </span>
+            Social media and private messages are not included.
+          </p>
         </div>
 
-        <aside className="min-w-0">
-          <dl className="grid grid-cols-2 gap-4 border-b border-line pb-4">
-            <div>
-              <dt className="text-sm text-muted">Articles so far</dt>
-              <dd className="font-mono text-3xl tabular-nums" data-testid="count">{count}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">Countries so far</dt>
-              <dd className="font-mono text-3xl tabular-nums">{states.size}</dd>
-            </div>
-          </dl>
-
-          <label className="mt-4 block text-sm">
-            Publisher country
-            <select
-              className="mt-1 block w-full rounded border border-line bg-ink px-2 py-2" value={selected ?? ""}
-              onChange={(e) => onSelect(e.target.value || null)}
-            >
-              <option value="">All countries</option>
-              {selected && !states.has(selected) && <option value={selected}>{names.get(selected)} (0)</option>}
-              {ranked.map(([code, s]) => <option key={code} value={code}>{names.get(code)} ({s.count})</option>)}
-            </select>
-          </label>
-          {unlocated > 0 && (
-            <p className="mt-2 text-sm text-muted">{unlocated} with an unknown publisher country are not on the map.</p>
+        <AnimatePresence>
+          {open && (
+            <SourcesPanel
+              key="panel" data={data} visible={newestFirst} article={t.articles.find((a) => a.id === article)} country={country}
+              stamp={stampIso} still={reduced} onCountry={setCountry} onArticle={setArticle} onClose={close}
+            />
           )}
+        </AnimatePresence>
+        <p role="status" className="sr-only">{said}</p>
+      </section>
 
-          <h2 className="mt-4 font-serif text-xl">Latest sources</h2>
-          <div
-            className="mt-2 max-h-[46dvh] overflow-y-auto pr-2" tabIndex={0} role="region" aria-label="Latest sources"
-          >
-            {visible.length === 0 && (
-              <p className="text-muted">{selected ? "Nothing from this country yet." : "Nothing seen yet. Press play."}</p>
-            )}
-            <ol className="divide-y divide-line">
-              {visible.slice(0, limit).map((a) => (
-                <li key={a.id} className="py-3">
-                  <a
-                    className="font-serif text-lg leading-snug wrap-anywhere hover:underline" href={a.url} dir="auto"
-                    lang={a.lang ?? undefined} target="_blank" rel="noopener noreferrer nofollow"
-                  >
-                    {a.title ?? a.url}
-                  </a>
-                  <p className="mt-1 text-sm">
-                    <span aria-hidden="true" className={STANCES[a.stance].text}>{STANCES[a.stance].symbol} </span>
-                    {STANCES[a.stance].label}
-                    <span className="text-muted"> · {a.decided_by === "person" ? "decided by a person" : a.basis}</span>
-                  </p>
-                  <p className="mt-1 text-sm text-muted wrap-anywhere">
-                    {a.publisher} · {a.country ? names.get(a.country) : "Country unknown"}
-                    <br />
-                    <span className="font-mono text-xs tabular-nums">Seen {stamp(Date.parse(a.seen))}</span>
-                  </p>
-                </li>
-              ))}
-            </ol>
-            {visible.length > limit && (
-              <button className={`${button} my-3 w-full`} onClick={() => setLimit((l) => l + 100)}>
-                Show more ({visible.length - limit} left)
-              </button>
-            )}
-          </div>
-        </aside>
-      </div>
-
-      <Findings data={data} />
-
-      <div className="mt-10 grid gap-10 border-t border-line pt-6 lg:grid-cols-2">
-        <section id="fact-checks">
-          <h2 className="font-serif text-2xl">Published fact-checks</h2>
-          {data.fact_checks.length === 0 ? (
-            <p className="mt-2">No published fact-check found. That does not mean the claim is true or false.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-line">
-              {data.fact_checks.map((f) => (
-                <li key={f.id} className="py-3">
-                  <a className="underline" href={f.url} target="_blank" rel="noopener noreferrer nofollow">{f.publisher}</a>
-                  <span className="ml-2 font-mono text-sm tabular-nums text-muted">{f.date ?? "Date unknown"}</span>
-                  <p className="mt-1" dir="auto"><span className="text-muted">Rating, in their words:</span> {f.rating ?? "none given"}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section>
-          <h2 className="font-serif text-2xl">What this covers</h2>
-          <p className="mt-2">
-            {data.articles.length} articles seen from {data.coverage.window_start} to {data.coverage.window_end}.{" "}
-            {unrelated} were judged unrelated and left out. First seen in our sources:{" "}
-            {data.measures.first_seen ? stamp(Date.parse(data.measures.first_seen.at)) : "nothing found"}. This is not the
-            claim’s origin.
-          </p>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-muted">
-            {data.coverage.known_gaps.map((g) => <li key={g}>{g}</li>)}
-          </ul>
-          <p className="mt-3 text-sm">
-            Sources:{" "}
-            {data.coverage.sources.map((s, i) => (
-              <span key={s.name}>
-                {i > 0 && ", "}
-                <a className="underline" href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> ({s.used_for})
-              </span>
-            ))}
-          </p>
-        </section>
+      <div className="mx-auto max-w-[1240px] px-4 py-10 md:px-6 lg:px-8">
+        <Findings data={data} />
       </div>
     </main>
   );

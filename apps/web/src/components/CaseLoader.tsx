@@ -14,7 +14,7 @@ export function CaseLoader({ id }: { id: string }) {
       const r = await fetch(`/case-files/${id}.json`);
       if (!r.ok) throw new Error(String(r.status));
       const data = (await r.json()) as Investigation;
-      if (data.schema_version !== "1.1") throw new Error("schema version");
+      if (data.schema_version !== "1.2") throw new Error("schema version");
       setState({ kind: "ready", data });
     } catch {
       setState({ kind: "error" });

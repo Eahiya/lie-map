@@ -18,3 +18,9 @@
 | 2 | Each language's average is removed before grouping wordings | Without this the groups were simply languages |
 | 2 | Truth lag is a range | Fact-checks are dated only to the day |
 | 2 | Personal names in GDELT's author field are dropped on reading | Only known news agencies are kept |
+| 3 | One mark per article, packed outward from the publisher's country in the order seen | Every point can open its source, and a cluster visibly grows. Replaces one circle per country |
+| 3 | The changing text is the most-used real headline of each six hours, shown once that window closes | No invented wording, and words never appear before their articles |
+| 3 | The fact-check ring fires at the end of its day (UTC) | Only the day is known, so an earlier time would be a guess |
+| 3 | Confidence is shown as strong, medium or weak | The rule scores are not measured accuracy, so a percentage would mislead |
+| 3 | Antarctica removed from the land file | No publishers there, and it wasted space on phones |
+| 3 | Schema 1.2 adds the claim's language and each fact-checker's country | Needed for the wording track and the ring |

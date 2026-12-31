@@ -1,7 +1,8 @@
 {
- "schema_version": "1.1",
+ "schema_version": "1.2",
  "id": "pentagon",
  "claim": "A photo shows a large explosion near the Pentagon",
+ "claim_lang": "en",
  "review_status": "unreviewed",
  "coverage": {
   "sources": [
@@ -19424,6 +19425,7 @@
    "url": "https://lupa.uol.com.br/jornalismo/2023/05/22/explosao-pentagono-eua",
    "publisher": "Lupa",
    "date": "2023-05-22",
+   "country": "BR",
    "rating": "Falso",
    "claim": "Explosão ocorreu perto do prédio do Pentágono nos Estados Unidos"
   },
@@ -19432,6 +19434,7 @@
    "url": "https://www.univision.com/noticias/falso-explosion-pentagono-imagen-inteligencia-artificial",
    "publisher": "Factchequeado / El Detector",
    "date": "2023-05-23",
+   "country": "US",
    "rating": "Falso",
    "claim": "Hubo una \"explosión en las cercanías del Pentágono\"."
   },
@@ -19440,6 +19443,7 @@
    "url": "https://apa.at/faktencheck/typische-ki-merkmale-bei-fake-bild-von-pentagon/",
    "publisher": "APA - Austria Presse Agentur",
    "date": "2023-05-24",
+   "country": "AT",
    "rating": "Vor dem Pentagon hat es keine Explosion gegeben. Das Bild wurde mithilfe einer Künstlichen Intelligenz (KI) generiert.",
    "claim": "Vor dem Pentagon in den USA gab es eine Explosion"
   },
@@ -19448,6 +19452,7 @@
    "url": "https://en.youturn.in/factcheck/ai-image-causes-false-reports-about-explosion-outside-the-pentagon.html",
    "publisher": "Youturn",
    "date": "2023-05-24",
+   "country": "IN",
    "rating": "False",
    "claim": "Explosion rocked near the Pentagon building in the USA (That was done by the Free United States Volunteer Group) – there mission is to end the dictatorship of the Biden Regime – They got the idea from a similar named group currently fighting in the border Region around Beogrod to free Russia from Dictator Putin)"
   },
@@ -19456,6 +19461,7 @@
    "url": "https://dpa-factchecking.com/switzerland/230526-99-835355",
    "publisher": "dpa",
    "date": "2023-05-26",
+   "country": null,
    "rating": "Non. Le département américain de la Défense ainsi que des pompiers locaux ont démenti la rumeur d'une explosion qui serait intervenue près du Pentagone. Tous les éléments suggèrent qu'il s'agit d'une image générée par une intelligence artificielle.",
    "claim": "Une explosion s'est produite près du Pentagone aux États-Unis"
   },
@@ -19464,6 +19470,7 @@
    "url": "https://dpa-factchecking.com/netherlands/230526-99-834374",
    "publisher": "dpa",
    "date": "2023-05-26",
+   "country": null,
    "rating": "Het beeld is niet echt, maar een staaltje kunstmatige intelligentie (AI). Zowel de brandweer van Arlington als het ministerie van Defensie bevestigen dat.",
    "claim": "Dit beeld toont een explosie nabij het Pentagon."
   }

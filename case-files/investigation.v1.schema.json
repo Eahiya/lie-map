@@ -290,6 +290,18 @@
           ],
           "title": "Date"
         },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Publisher's country code, or null when unknown",
+          "title": "Country"
+        },
         "rating": {
           "anyOf": [
             {
@@ -312,6 +324,7 @@
         "url",
         "publisher",
         "date",
+        "country",
         "rating",
         "claim"
       ],
@@ -627,7 +640,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.1",
+      "const": "1.2",
       "title": "Schema Version",
       "type": "string"
     },
@@ -637,6 +650,10 @@
     },
     "claim": {
       "title": "Claim",
+      "type": "string"
+    },
+    "claim_lang": {
+      "title": "Claim Lang",
       "type": "string"
     },
     "review_status": {
@@ -700,6 +717,7 @@
     "schema_version",
     "id",
     "claim",
+    "claim_lang",
     "review_status",
     "coverage",
     "countries",

@@ -13,3 +13,10 @@ export const STANCES: Record<Stance, { label: string; symbol: string; text: stri
 };
 export const SHOWN: Stance[] = ["repeats", "reports-neutrally", "questions-or-debunks", "unclear"];
 export const PAPER: Rgb = [243, 238, 227];
+
+export const strength = (a: Article) =>
+  a.decided_by === "person" ? "Decided by a person" : a.confidence >= 0.9 ? "Strong rule match" : a.confidence >= 0.7 ? "Medium rule match" : "Weak rule match";
+
+/** "word: fake" in the data becomes a sentence for readers. */
+export const reason = (a: Article) =>
+  a.basis.startsWith("word: ") ? `The headline says “${a.basis.slice(6).replace(/,$/, "")}”.` : `${a.basis.charAt(0).toUpperCase()}${a.basis.slice(1)}.`;
