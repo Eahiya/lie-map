@@ -1,21 +1,54 @@
 # The Lie Map
 
-See how a debunked claim appeared in public news sources around the world. Early development.
+See when a debunked claim appeared in public news sources around the world. Early development.
 
-Setup needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+## See the demo
+
+Needs Node.js 22+. From this folder:
+
+```bash
+cd apps/web
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000 and press Play. The case file is already included.
+
+## Rebuild the data
+
+Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). Downloads about 1 GB in total. Run from this folder:
+
+```bash
+uv run python -m scripts.fetch_reference
+```
+
+```bash
+uv run python -m packages.sources.gdelt pentagon
+```
+
+```bash
+uv run python -m packages.analysis.build_case pentagon
+```
+
+## Test
 
 ```bash
 uv run pytest
 ```
 
-```bash
-uv run python -m scripts.phase0.collect pentagon
-```
-
-Findings so far: [docs/source-tests.md](docs/source-tests.md).
-
-Before running `scripts.phase0.analyse`, download GDELT's publisher country table:
+In `apps/web`:
 
 ```bash
-curl -o data/cache/domains-by-country-2018.txt https://storage.googleapis.com/data.gdeltproject.org/blog/2018-news-outlets-by-country-may2018-update/MASTER-GDELTDOMAINSBYCOUNTRY-MAY2018.TXT
+npm test
 ```
+
+After changing `packages/analysis/schema.py`, run `uv run python -m packages.analysis.schema`, then `npm run types`
+in `apps/web`.
+
+Docs: [source tests](docs/source-tests.md), [decisions](docs/decisions.md), [progress](docs/progress.md).

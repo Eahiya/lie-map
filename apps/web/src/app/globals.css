@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1a2b;
+  --color-ink-2: #10243a;
+  --color-land: #1d3a56;
+  --color-line: #35536f;
+  --color-paper: #f3eee3;
+  --color-muted: #b3c0cc;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-paper);
+  outline-offset: 2px;
+}
+
+.maplibregl-ctrl-attrib a { color: #10243a; }

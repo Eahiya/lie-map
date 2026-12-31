@@ -1,0 +1,43 @@
+{
+  "name": "lie-map-web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "types": "json2ts -i ../../case-files/investigation.v1.schema.json -o src/lib/investigation.ts",
+    "sync": "node scripts/sync.mjs",
+    "predev": "npm run -s sync",
+    "prebuild": "npm run -s sync",
+    "preview": "npx --yes serve@14 out"
+  },
+  "dependencies": {
+    "@deck.gl/core": "^10.0.0",
+    "@deck.gl/layers": "^10.0.0",
+    "@deck.gl/maplibre": "^10.0.0",
+    "@fontsource-variable/newsreader": "^6.0.3",
+    "@fontsource-variable/public-sans": "^6.0.2",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "maplibre-gl": "^6.23.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "json-schema-to-typescript": "^18.3.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

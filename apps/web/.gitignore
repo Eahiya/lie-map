@@ -1,0 +1,7 @@
+node_modules/
+.next/
+out/
+public/case-files/
+public/maplibre/
+*.tsbuildinfo
+next-env.d.ts
